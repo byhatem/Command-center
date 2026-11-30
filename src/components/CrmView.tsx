@@ -1,0 +1,826 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  Search,
+  List,
+  Kanban,
+  MapPin,
+  X,
+  Phone,
+  Mail,
+  Globe,
+  Plus,
+  FileText,
+  Save,
+  CheckCircle2,
+} from "lucide-react";
+import { FUNNEL_STAGES, GOVERNORATES, formatTndClient } from "@/lib/constants";
+
+export interface SchoolItem {
+  id: string;
+  nom: string;
+  nomArabe: string;
+  groupeScolaire: string;
+  segmentCible: string;
+  vague: string;
+  tagProgramme: string;
+  cycleSecondaire: string;
+  plateformeEleve: string;
+  plateformeDetail: string;
+  region: string;
+  gouvernorat: string;
+  delegation: string;
+  adresse: string;
+  latitude: number;
+  longitude: number;
+  telephone: string;
+  email: string;
+  siteWeb: string;
+  directeurFondateur: string;
+  matriculeFiscalClient: string;
+  nbElevesNum: number;
+  prioriteProspection: string;
+  commentaires: string;
+  stage: string;
+  offreCible: string;
+  montantEstimeMillimes: number;
+  probabilite: number;
+  prochainRappel: string | null;
+}
+
+interface SchoolDetail extends SchoolItem {
+  activities: Array<{
+    id: string;
+    type: string;
+    titre: string;
+    contenu: string;
+    dateRappel: string | null;
+    createdAt: string;
+  }>;
+  invoices: Array<{
+    id: string;
+    numero: string;
+    type: string;
+    statut: string;
+    netAPayerMillimes: number;
+  }>;
+}
+
+const MAP_LON_MIN = 7.35;
+const MAP_LON_MAX = 11.75;
+const MAP_LAT_MIN = 30.05;
+const MAP_LAT_MAX = 37.55;
+
+function project(lon: number, lat: number): [number, number] {
+  return [
+    30 + ((lon - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN)) * 440,
+    20 + ((MAP_LAT_MAX - lat) / (MAP_LAT_MAX - MAP_LAT_MIN)) * 620,
+  ];
+}
+
+export default function CrmView({
+  onCreateInvoiceForSchool,
+  initialSelectedId,
+}: {
+  onCreateInvoiceForSchool: (school: SchoolItem) => void;
+  initialSelectedId?: string | null;
+}) {
+  const [subView, setSubView] = useState<"list" | "kanban" | "map">("list");
+  const [q, setQ] = useState("");
+  const [vague, setVague] = useState("");
+  const [gov, setGov] = useState("");
+  const [plat, setPlat] = useState("");
+  const [stageFilter, setStageFilter] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [items, setItems] = useState<SchoolItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  const [selected, setSelected] = useState<SchoolDetail | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState("");
+
+  // New Activity form state
+  const [actType, setActType] = useState("APPEL");
+  const [actTitre, setActTitre] = useState("");
+  const [actContenu, setActContenu] = useState("");
+  const [actRappel, setActRappel] = useState("");
+
+  const showToast = (m: string) => {
+    setToast(m);
+    setTimeout(() => setToast(""), 2400);
+  };
+
+  const fetchSchools = useCallback(async () => {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (vague) params.set("vague", vague);
+    if (gov) params.set("gov", gov);
+    if (plat) params.set("plat", plat);
+    if (stageFilter) params.set("stage", stageFilter);
+    params.set("limit", subView === "list" ? "40" : "660");
+    params.set("page", subView === "list" ? String(page) : "1");
+    const res = await fetch(`/api/schools?${params.toString()}`);
+    if (res.ok) {
+      const d = await res.json();
+      setItems(d.items || []);
+      setTotal(d.total || 0);
+    }
+    setLoading(false);
+  }, [q, vague, gov, plat, stageFilter, subView, page]);
+
+  useEffect(() => {
+    const t = setTimeout(() => fetchSchools(), 150);
+    return () => clearTimeout(t);
+  }, [fetchSchools]);
+
+  const openDetail = useCallback(async (id: string) => {
+    const res = await fetch(`/api/schools/${id}`);
+    if (res.ok) {
+      setSelected(await res.json());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (initialSelectedId) openDetail(initialSelectedId);
+  }, [initialSelectedId, openDetail]);
+
+  // Optimistic UI stage transition (60 FPS Kanban / List)
+  async function moveStage(schoolId: string, newStage: string) {
+    const stInfo = FUNNEL_STAGES.find((s) => s.id === newStage);
+    setItems((prev) =>
+      prev.map((s) =>
+        s.id === schoolId ? { ...s, stage: newStage, probabilite: stInfo?.prob ?? s.probabilite } : s
+      )
+    );
+    if (selected?.id === schoolId) {
+      setSelected((prev) => (prev ? { ...prev, stage: newStage, probabilite: stInfo?.prob ?? prev.probabilite } : null));
+    }
+    const res = await fetch(`/api/schools/${schoolId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stage: newStage }),
+    });
+    if (res.ok) showToast(`Étape mise à jour → ${stInfo?.label}`);
+  }
+
+  async function saveSelected() {
+    if (!selected) return;
+    setSaving(true);
+    const res = await fetch(`/api/schools/${selected.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        stage: selected.stage,
+        vague: selected.vague,
+        offreCible: selected.offreCible,
+        montantEstimeMillimes: Number(selected.montantEstimeMillimes),
+        telephone: selected.telephone,
+        email: selected.email,
+        siteWeb: selected.siteWeb,
+        directeurFondateur: selected.directeurFondateur,
+        matriculeFiscalClient: selected.matriculeFiscalClient,
+        adresse: selected.adresse,
+        nbElevesNum: Number(selected.nbElevesNum),
+        prioriteProspection: selected.prioriteProspection,
+        commentaires: selected.commentaires,
+        prochainRappel: selected.prochainRappel,
+      }),
+    });
+    setSaving(false);
+    if (res.ok) {
+      showToast("Fiche établissement enregistrée !");
+      fetchSchools();
+    }
+  }
+
+  async function addActivity(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected || !actTitre.trim()) return;
+    const res = await fetch(`/api/schools/${selected.id}/activities`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: actType,
+        titre: actTitre,
+        contenu: actContenu,
+        dateRappel: actRappel || null,
+      }),
+    });
+    if (res.ok) {
+      setActTitre("");
+      setActContenu("");
+      setActRappel("");
+      openDetail(selected.id);
+      showToast("Activité enregistrée !");
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {toast}
+        </div>
+      )}
+
+      {/* Filter Bar & Sub-view switcher */}
+      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: "", label: "Toutes les vagues (660)" },
+              { id: "V1", label: "🎯 Vague 1 · Prioritaires (170)" },
+              { id: "V2", label: "📈 Vague 2 · Expansion 0 DT (461)" },
+              { id: "V3", label: "🌍 Vague 3 · Hors CNP (29)" },
+            ].map((w) => (
+              <button
+                key={w.id}
+                onClick={() => {
+                  setVague(w.id);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  vague === w.id
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-400"
+                }`}
+              >
+                {w.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950">
+            {[
+              { id: "list", label: "Liste", Icon: List },
+              { id: "kanban", label: "Tunnel Kanban", Icon: Kanban },
+              { id: "map", label: "Carte Tunisie", Icon: MapPin },
+            ].map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                onClick={() => setSubView(id as "list" | "kanban" | "map")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+                  subView === id
+                    ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+          <div className="md:col-span-5 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Rechercher école (FR ou عربي), directeur, PRONOTE, ville..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <select
+            value={gov}
+            onChange={(e) => {
+              setGov(e.target.value);
+              setPage(1);
+            }}
+            className="md:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs"
+          >
+            <option value="">Tous gouvernorats (24)</option>
+            {GOVERNORATES.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+          <select
+            value={stageFilter}
+            onChange={(e) => {
+              setStageFilter(e.target.value);
+              setPage(1);
+            }}
+            className="md:col-span-3 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs"
+          >
+            <option value="">Toutes étapes tunnel</option>
+            {FUNNEL_STAGES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={plat}
+            onChange={(e) => {
+              setPlat(e.target.value);
+              setPage(1);
+            }}
+            className="md:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs"
+          >
+            <option value="">Plateforme : Toutes</option>
+            <option value="Oui">💻 Déjà équipée</option>
+            <option value="Non">○ Sans plateforme</option>
+          </select>
+        </div>
+      </div>
+
+      {/* 1. LIST VIEW */}
+      {subView === "list" && (
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+            <span>
+              <strong>{total}</strong> établissement(s) trouvé(s)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40"
+              >
+                Précédent
+              </button>
+              <span className="font-mono">
+                Page {page} / {Math.max(1, Math.ceil(total / 40))}
+              </span>
+              <button
+                disabled={page * 40 >= total}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40"
+              >
+                Suivant
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                <tr>
+                  <th className="py-2.5 px-3">ID / Vague</th>
+                  <th className="py-2.5 px-3">Établissement (FR / AR)</th>
+                  <th className="py-2.5 px-3">Gouvernorat</th>
+                  <th className="py-2.5 px-3">Directeur &amp; Plateforme</th>
+                  <th className="py-2.5 px-3">Étape Tunnel</th>
+                  <th className="py-2.5 px-3 text-right">Valeur Estimée</th>
+                  <th className="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      Chargement des prospects...
+                    </td>
+                  </tr>
+                ) : (
+                  items.map((s) => (
+                    <tr
+                      key={s.id}
+                      onClick={() => openDetail(s.id)}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition"
+                    >
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="font-mono text-[11px] text-slate-400">{s.id}</div>
+                        <span
+                          className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            s.vague === "V1"
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : s.vague === "V2"
+                              ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                              : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                          }`}
+                        >
+                          {s.vague}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 max-w-[280px]">
+                        <div className="font-semibold truncate">{s.nom}</div>
+                        {s.nomArabe !== "Non communiqué" && (
+                          <div className="text-[11px] text-slate-500 truncate" dir="rtl">
+                            {s.nomArabe}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="font-medium">{s.gouvernorat}</div>
+                        <div className="text-[11px] text-slate-500 truncate max-w-[130px]">{s.delegation}</div>
+                      </td>
+                      <td className="py-2.5 px-3 max-w-[220px]">
+                        <div className="truncate font-medium">
+                          {s.directeurFondateur !== "Non communiqué" ? s.directeurFondateur : "—"}
+                        </div>
+                        {s.plateformeEleve === "Oui" && (
+                          <div className="text-[11px] text-sky-600 dark:text-sky-400 truncate">
+                            💻 {s.plateformeDetail}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
+                        <select
+                          value={s.stage}
+                          onChange={(e) => moveStage(s.id, e.target.value)}
+                          className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-semibold"
+                        >
+                          {FUNNEL_STAGES.map((st) => (
+                            <option key={st.id} value={st.id}>
+                              {st.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono whitespace-nowrap">
+                        <div className="font-semibold">{formatTndClient(s.montantEstimeMillimes)}</div>
+                        <div className="text-[10px] text-slate-400">{s.offreCible}</div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => onCreateInvoiceForSchool(s)}
+                          className="px-2.5 py-1 rounded-lg bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white text-[11px] font-semibold transition"
+                        >
+                          + Devis
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* 2. KANBAN 7 STAGES VIEW */}
+      {subView === "kanban" && (
+        <div className="flex gap-3 overflow-x-auto pb-4 custom-scroll">
+          {FUNNEL_STAGES.map((st) => {
+            const colItems = items.filter((i) => i.stage === st.id);
+            const colTotal = colItems.reduce((acc, i) => acc + i.montantEstimeMillimes, 0);
+            return (
+              <div
+                key={st.id}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  const id = e.dataTransfer.getData("schoolId");
+                  if (id) moveStage(id, st.id);
+                }}
+                className="w-72 shrink-0 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 flex flex-col max-h-[680px]"
+              >
+                <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2.5 h-2.5 rounded-full ${st.color}`} />
+                    <span className="text-xs font-bold">{st.label}</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-[11px] font-mono font-bold">
+                    {colItems.length}
+                  </span>
+                </div>
+                <div className="text-[11px] font-mono text-slate-500 mb-2">
+                  Total : {formatTndClient(colTotal)}
+                </div>
+
+                <div className="space-y-2 overflow-y-auto custom-scroll flex-1 pr-0.5">
+                  {colItems.slice(0, 50).map((s) => (
+                    <div
+                      key={s.id}
+                      draggable
+                      onDragStart={(e) => e.dataTransfer.setData("schoolId", s.id)}
+                      onClick={() => openDetail(s.id)}
+                      className="p-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-blue-500 cursor-grab active:cursor-grabbing space-y-1.5 shadow-sm"
+                    >
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="font-mono text-slate-400">
+                          {s.id} · {s.vague}
+                        </span>
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {formatTndClient(s.montantEstimeMillimes)}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold leading-snug line-clamp-2">{s.nom}</div>
+                      <div className="text-[11px] text-slate-500 flex items-center justify-between">
+                        <span>{s.gouvernorat}</span>
+                        {s.plateformeEleve === "Oui" && <span className="text-sky-500 font-semibold">💻 Équipée</span>}
+                      </div>
+                    </div>
+                  ))}
+                  {colItems.length > 50 && (
+                    <div className="text-[11px] text-center text-slate-400 py-1">
+                      + {colItems.length - 50} autres (utilisez les filtres Vague / Gouvernorat)
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 3. TUNISIA INTERACTIVE MAP VIEW */}
+      {subView === "map" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
+          <div className="lg:col-span-7 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-3">
+            <svg viewBox="0 0 500 660" className="w-full max-w-[440px] h-[540px]">
+              {/* Simplified Tunisia silhouette */}
+              <path
+                d="M159,66 L195,55 L245,42 L285,35 L302,48 L308,74 L335,76 L365,55 L384,65 L370,96 L342,112 L338,140 L356,162 L378,186 L376,216 L360,256 L336,288 L306,310 L300,340 L330,360 L374,368 L398,396 L416,422 L398,465 L365,505 L330,545 L292,598 L266,625 L244,580 L236,520 L216,470 L176,432 L120,390 L76,348 L92,310 L132,276 L142,232 L138,176 L142,126 Z"
+                className="fill-slate-200/70 dark:fill-slate-800/70 stroke-slate-400 dark:stroke-slate-600"
+                strokeWidth="1.5"
+              />
+              {items.map((s) => {
+                const [cx, cy] = project(s.longitude, s.latitude);
+                const fill =
+                  s.stage === "SIGNE"
+                    ? "#10b981"
+                    : s.vague === "V1"
+                    ? "#2563eb"
+                    : s.vague === "V2"
+                    ? "#0ea5e9"
+                    : "#f59e0b";
+                return (
+                  <circle
+                    key={s.id}
+                    cx={cx}
+                    cy={cy}
+                    r={s.vague === "V1" ? 4.2 : 3}
+                    fill={fill}
+                    fillOpacity={0.85}
+                    className="cursor-pointer hover:stroke-white hover:stroke-2"
+                    onClick={() => openDetail(s.id)}
+                  >
+                    <title>{`${s.nom} (${s.gouvernorat} · ${s.vague} · ${s.stage})`}</title>
+                  </circle>
+                );
+              })}
+            </svg>
+            <div className="flex flex-wrap gap-4 text-xs text-slate-500 mt-2">
+              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Vague 1 Prioritaire</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> Vague 2 Expansion</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Vague 3 Hors CNP</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Client Signé</span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col max-h-[580px]">
+            <div className="text-xs font-bold pb-2 border-b border-slate-200 dark:border-slate-800 flex justify-between">
+              <span>Établissements affichés ({items.length})</span>
+              <span className="text-slate-400">Cliquez pour éditer</span>
+            </div>
+            <div className="overflow-y-auto custom-scroll divide-y divide-slate-100 dark:divide-slate-800 flex-1">
+              {items.slice(0, 120).map((s) => (
+                <div
+                  key={s.id}
+                  onClick={() => openDetail(s.id)}
+                  className="py-2.5 px-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold truncate">{s.nom}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {s.gouvernorat} · {s.vague} · {s.cycleSecondaire}
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 shrink-0">
+                    {s.stage}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SLIDE-OVER EDITABLE SCHOOL DRAWER */}
+      {selected && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-end">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full overflow-y-auto custom-scroll p-6 space-y-5 shadow-2xl border-l border-slate-200 dark:border-slate-800">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{selected.id}</span>
+                  <span className="font-bold text-blue-600">{selected.segmentCible}</span>
+                  <span className="text-slate-400">· {selected.gouvernorat}</span>
+                </div>
+                <h2 className="text-lg font-bold mt-1">{selected.nom}</h2>
+                {selected.nomArabe !== "Non communiqué" && (
+                  <div className="text-xs text-slate-500" dir="rtl">
+                    {selected.nomArabe}
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={() => setSelected(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Quick Action Bar */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={saveSelected}
+                disabled={saving}
+                className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" /> {saving ? "Enregistrement..." : "Enregistrer la fiche"}
+              </button>
+              <button
+                onClick={() => {
+                  const sc = selected;
+                  setSelected(null);
+                  onCreateInvoiceForSchool(sc);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <FileText className="w-3.5 h-3.5" /> Générer Devis / Facture TND
+              </button>
+            </div>
+
+            {/* CRM Funnel & Pricing Fields */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+              <div>
+                <label className="text-slate-500 block mb-1">Étape du tunnel</label>
+                <select
+                  value={selected.stage}
+                  onChange={(e) => setSelected({ ...selected, stage: e.target.value })}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
+                >
+                  {FUNNEL_STAGES.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-slate-500 block mb-1">Vague commerciale</label>
+                <select
+                  value={selected.vague}
+                  onChange={(e) => setSelected({ ...selected, vague: e.target.value })}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  <option value="V1">Vague 1 · Prioritaires</option>
+                  <option value="V2">Vague 2 · Expansion 0 DT</option>
+                  <option value="V3">Vague 3 · Hors CNP</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-slate-500 block mb-1">Offre ciblée</label>
+                <select
+                  value={selected.offreCible}
+                  onChange={(e) => setSelected({ ...selected, offreCible: e.target.value })}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  <option value="PILOTE">Formule 1 · Pack Pilote (2 500–4 000 DT)</option>
+                  <option value="B2B">Formule 2 · Licence École B2B (40–60 DT/él.)</option>
+                  <option value="B2B2C_0DT">Formule 3 · École à 0 DT (B2B2C)</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-slate-500 block mb-1">Valeur annuelle estimée (TND)</label>
+                <input
+                  type="number"
+                  step="100"
+                  value={Math.round(selected.montantEstimeMillimes / 1000)}
+                  onChange={(e) =>
+                    setSelected({ ...selected, montantEstimeMillimes: Number(e.target.value) * 1000 })
+                  }
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
+            </div>
+
+            {/* Editable School Info */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="text-slate-500 block mb-1">Directeur / Fondateur</label>
+                <input
+                  value={selected.directeurFondateur}
+                  onChange={(e) => setSelected({ ...selected, directeurFondateur: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent"
+                />
+              </div>
+              <div>
+                <label className="text-slate-500 block mb-1">Matricule Fiscal Client (Tunisie)</label>
+                <input
+                  placeholder="ex: 1234567/A/M/000"
+                  value={selected.matriculeFiscalClient}
+                  onChange={(e) => setSelected({ ...selected, matriculeFiscalClient: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-500 mb-1 flex items-center gap-1"><Phone className="w-3 h-3" /> Téléphone</label>
+                <input
+                  value={selected.telephone}
+                  onChange={(e) => setSelected({ ...selected, telephone: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-500 mb-1 flex items-center gap-1"><Mail className="w-3 h-3" /> Email</label>
+                <input
+                  value={selected.email}
+                  onChange={(e) => setSelected({ ...selected, email: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-slate-500 mb-1 flex items-center gap-1"><Globe className="w-3 h-3" /> Site web &amp; Plateforme détectée</label>
+                <div className="text-xs p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <div>Site : {selected.siteWeb}</div>
+                  <div className="text-sky-600 dark:text-sky-400 mt-0.5">
+                    Plateforme : {selected.plateformeEleve === "Oui" ? selected.plateformeDetail : "Aucune plateforme identifiée"}
+                  </div>
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-slate-500 block mb-1">Notes &amp; Observations</label>
+                <textarea
+                  rows={2}
+                  value={selected.commentaires}
+                  onChange={(e) => setSelected({ ...selected, commentaires: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent"
+                />
+              </div>
+            </div>
+
+            {/* Log Activity & Reminders */}
+            <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Journal d&apos;Activités &amp; Relances ({selected.activities.length})
+              </h3>
+              <form onSubmit={addActivity} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                <div className="grid grid-cols-3 gap-2">
+                  <select
+                    value={actType}
+                    onChange={(e) => setActType(e.target.value)}
+                    className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="APPEL">📞 Appel</option>
+                    <option value="EMAIL">✉️ Email</option>
+                    <option value="WHATSAPP">💬 WhatsApp</option>
+                    <option value="DEMO">💻 Démo</option>
+                    <option value="VISITE">🏫 Visite</option>
+                    <option value="NOTE">📝 Note</option>
+                  </select>
+                  <input
+                    required
+                    placeholder="Résumé (ex: Appel directeur, intéressé pilote)"
+                    value={actTitre}
+                    onChange={(e) => setActTitre(e.target.value)}
+                    className="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    type="date"
+                    value={actRappel}
+                    onChange={(e) => setActRappel(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    title="Date de relance"
+                  />
+                  <input
+                    placeholder="Détails optionnels..."
+                    value={actContenu}
+                    onChange={(e) => setActContenu(e.target.value)}
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white font-semibold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Ajouter
+                  </button>
+                </div>
+              </form>
+
+              <div className="space-y-2">
+                {selected.activities.map((a) => (
+                  <div key={a.id} className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold">
+                        [{a.type}] {a.titre}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(a.createdAt).toLocaleDateString("fr-FR")}
+                      </span>
+                    </div>
+                    {a.contenu && <p className="text-slate-500 mt-1">{a.contenu}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
