@@ -105,7 +105,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
     { id: "cockpit", label: "Cockpit Direction", Icon: LayoutDashboard },
     { id: "crm", label: "CRM & Vagues (660)", Icon: Building2 },
     { id: "agenda", label: "Agenda & Carte RDV", Icon: Calendar },
-    { id: "billing", label: "Facturation Tunisie", Icon: FileText },
+    { id: "billing", label: "Facturation & Offres", Icon: FileText },
     { id: "cms", label: "CMS & Formations (201)", Icon: BookOpen },
     { id: "project", label: "Mode Projet App", Icon: Kanban },
   ] as const;

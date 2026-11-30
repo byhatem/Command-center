@@ -323,3 +323,20 @@ model ProjectTask {
   @@index([axe, statut])
   @@index([milestone, priorite])
 }
+
+model CatalogPackage {
+  id                   String   @id @default(cuid())
+  code                 String   @unique
+  nom                  String
+  categorie            String   @default("LICENCE_B2B") // PACK_PILOTE | LICENCE_B2B | B2B2C_0DT | SERVICE_ONBOARDING | OPTION
+  description          String   @default("")
+  unite                String   @default("Forfait / an")
+  prixUnitaireMillimes Int      @default(0)
+  tauxTva              Float    @default(19)
+  vagueCible           String   @default("V1")
+  actif                Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([categorie, actif])
+}

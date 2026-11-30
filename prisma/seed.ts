@@ -529,6 +529,76 @@ async function main() {
     console.log("✅ Seeded 3 sample geolocated appointments across Tunisia.");
   }
 
+  // 9. Seed 6 Commercial Offers & Packages for Catalog & 1-click Billing
+  const existingPkgs = await prisma.catalogPackage.count();
+  if (existingPkgs === 0) {
+    await prisma.catalogPackage.createMany({
+      data: [
+        {
+          code: "PKG-PILOTE",
+          nom: "Pack Pilote Examens (9ème année & 4ème Bac)",
+          categorie: "PACK_PILOTE",
+          description: "Accès complet LMS interactif CNP pour les classes d'examens (9ème + Bac toutes sections), devoirs auto-corrigés et suivi Direction.",
+          unite: "Forfait / an",
+          prixUnitaireMillimes: 3500000,
+          tauxTva: 19,
+          vagueCible: "V1",
+        },
+        {
+          code: "PKG-B2B-STD",
+          nom: "Licence École Complète EDUGO (7e → Bac)",
+          categorie: "LICENCE_B2B",
+          description: "Licence annuelle par élève incluant tous les cours & exercices interactifs CNP, espace professeurs (gain 3–5 h/sem.) et radar parents.",
+          unite: "Élève / an",
+          prixUnitaireMillimes: 45000,
+          tauxTva: 19,
+          vagueCible: "V1",
+        },
+        {
+          code: "PKG-B2B-GRP",
+          nom: "Licence Groupe Multi-Campus (800+ élèves)",
+          categorie: "LICENCE_B2B",
+          description: "Tarif dégressif grands groupes privés (AMED, Bouebdelli, Elite Sfax, Taybah...) avec pilotage consolidé multi-sites.",
+          unite: "Élève / an",
+          prixUnitaireMillimes: 30000,
+          tauxTva: 19,
+          vagueCible: "V1",
+        },
+        {
+          code: "PKG-0DT",
+          nom: "Convention Modèle « École à 0 DT » (B2B2C)",
+          categorie: "B2B2C_0DT",
+          description: "0 DT de coût fixe pour l'établissement + rétrocession 15–20% sur les abonnements parents (79–119 TND TTC/an).",
+          unite: "Convention / an",
+          prixUnitaireMillimes: 0,
+          tauxTva: 19,
+          vagueCible: "V2",
+        },
+        {
+          code: "PKG-ONBOARD",
+          nom: "Déploiement 48h, Import CSV & Formation Profs",
+          categorie: "SERVICE_ONBOARDING",
+          description: "Import des classes/élèves depuis PRONOTE/Educanet, création des comptes et session d'onboarding professeurs (45 min).",
+          unite: "Forfait",
+          prixUnitaireMillimes: 500000,
+          tauxTva: 19,
+          vagueCible: "V1",
+        },
+        {
+          code: "PKG-BRAND",
+          nom: "Option Marque Blanche École (Sous-domaine & Logo)",
+          categorie: "OPTION",
+          description: "Portail dédié aux couleurs de l'établissement (ex: lms.ecole.tn), logo personnalisé et certificats élèves brandés.",
+          unite: "Forfait / an",
+          prixUnitaireMillimes: 1200000,
+          tauxTva: 19,
+          vagueCible: "V1",
+        },
+      ],
+    });
+    console.log("✅ Seeded 6 EDUGO commercial packages.");
+  }
+
   console.log("🎉 EDUGO Command Center database ready!");
 }
 
