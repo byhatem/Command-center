@@ -481,6 +481,54 @@ async function main() {
     console.log("✅ Seeded sample Tunisian Devis DEV-2026-0001.");
   }
 
+  // 8. Seed 3 Sample Appointments across Tunisia (Grand Tunis, Sahel, Sfax) for Agenda & RDV Map demo
+  const existingAppts = await prisma.appointment.count();
+  if (existingAppts === 0) {
+    const now = Date.now();
+    await prisma.appointment.createMany({
+      data: [
+        {
+          schoolId: "PR-009",
+          titre: "Démo live Direction — Pack Pilote 9ème & Bac",
+          type: "VISITE_ECOLE",
+          statut: "CONFIRME",
+          dateDebut: new Date(now + 1 * 86400 * 1000),
+          dureeMin: 45,
+          lieuOuLien: "8 Rue d'Angola, Belvédère, Tunis",
+          contactNom: "Fares Tlemsani (Directeur Lycée)",
+          notes: "Présenter la complémentarité avec PRONOTE + exercices auto-corrigés CNP.",
+        },
+        {
+          schoolId: "PR-078",
+          titre: "Présentation LMS Marque Blanche Groupe AMED",
+          type: "VISITE_ECOLE",
+          statut: "PLANIFIE",
+          dateDebut: new Date(now + 2 * 86400 * 1000),
+          dureeMin: 60,
+          lieuOuLien: "Campus AMED Sahloul, Sousse",
+          contactNom: "Mongi Dhemaied (Fondateur & DG)",
+          notes: "Offre multi-campus 25–35 DT/élève en complément d'AMED Educa.",
+        },
+        {
+          schoolId: "PR-126",
+          titre: "Démo Visio — Elite Education Group Sfax",
+          type: "DEMO_VISIO",
+          statut: "PLANIFIE",
+          dateDebut: new Date(now + 3 * 86400 * 1000),
+          dureeMin: 45,
+          lieuOuLien: "https://meet.google.com/edugo-demo-sfax",
+          contactNom: "Slim Hachicha (DG)",
+          notes: "Approche qualité ISO 21001 & suivi analytique des classes.",
+        },
+      ],
+    });
+    await prisma.school.updateMany({
+      where: { id: { in: ["PR-009", "PR-078", "PR-126"] } },
+      data: { stage: "DEMO_PLANIFIEE", probabilite: 35 },
+    });
+    console.log("✅ Seeded 3 sample geolocated appointments across Tunisia.");
+  }
+
   console.log("🎉 EDUGO Command Center database ready!");
 }
 

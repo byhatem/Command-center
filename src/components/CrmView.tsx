@@ -58,6 +58,15 @@ interface SchoolDetail extends SchoolItem {
     dateRappel: string | null;
     createdAt: string;
   }>;
+  appointments?: Array<{
+    id: string;
+    titre: string;
+    type: string;
+    statut: string;
+    dateDebut: string;
+    dureeMin: number;
+    lieuOuLien: string;
+  }>;
   invoices: Array<{
     id: string;
     numero: string;
@@ -81,9 +90,11 @@ function project(lon: number, lat: number): [number, number] {
 
 export default function CrmView({
   onCreateInvoiceForSchool,
+  onBookAppointmentForSchool,
   initialSelectedId,
 }: {
   onCreateInvoiceForSchool: (school: SchoolItem) => void;
+  onBookAppointmentForSchool: (school: SchoolItem) => void;
   initialSelectedId?: string | null;
 }) {
   const [subView, setSubView] = useState<"list" | "kanban" | "map">("list");
@@ -441,10 +452,17 @@ export default function CrmView({
                         <div className="font-semibold">{formatTndClient(s.montantEstimeMillimes)}</div>
                         <div className="text-[10px] text-slate-400">{s.offreCible}</div>
                       </td>
-                      <td className="py-2.5 px-3 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-1" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => onBookAppointmentForSchool(s)}
+                          className="px-2 py-1 rounded-lg bg-violet-600/10 hover:bg-violet-600 text-violet-600 hover:text-white text-[11px] font-semibold transition"
+                          title="Booker un RDV sur l'Agenda & Carte"
+                        >
+                          📅 RDV
+                        </button>
                         <button
                           onClick={() => onCreateInvoiceForSchool(s)}
-                          className="px-2.5 py-1 rounded-lg bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white text-[11px] font-semibold transition"
+                          className="px-2 py-1 rounded-lg bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white text-[11px] font-semibold transition"
                         >
                           + Devis
                         </button>
@@ -635,6 +653,16 @@ export default function CrmView({
                 onClick={() => {
                   const sc = selected;
                   setSelected(null);
+                  onBookAppointmentForSchool(sc);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                📅 Booker un RDV (Agenda &amp; Carte)
+              </button>
+              <button
+                onClick={() => {
+                  const sc = selected;
+                  setSelected(null);
                   onCreateInvoiceForSchool(sc);
                 }}
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
@@ -751,6 +779,28 @@ export default function CrmView({
                 />
               </div>
             </div>
+
+            {/* Booked Appointments for this school */}
+            {selected.appointments && selected.appointments.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                  📅 Rendez-vous placés ({selected.appointments.length})
+                </h3>
+                {selected.appointments.map((ap) => (
+                  <div key={ap.id} className="p-2.5 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 text-xs flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold">{ap.titre}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {new Date(ap.dateDebut).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {ap.dureeMin} min · {ap.lieuOuLien}
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 font-bold text-[10px]">
+                      {ap.statut}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Log Activity & Reminders */}
             <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">

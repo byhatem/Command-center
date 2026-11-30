@@ -54,6 +54,7 @@ export async function GET(
       include: {
         contacts: { orderBy: { createdAt: "desc" } },
         activities: { orderBy: { createdAt: "desc" } },
+        appointments: { orderBy: { dateDebut: "asc" } },
         invoices: { orderBy: { dateEmission: "desc" } },
       },
     });

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Building2,
+  Calendar,
   FileText,
   BookOpen,
   Kanban,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import CockpitView from "./CockpitView";
 import CrmView, { type SchoolItem } from "./CrmView";
+import AgendaView from "./AgendaView";
 import BillingView from "./BillingView";
 import CmsFormationsView from "./CmsFormationsView";
 import ProjectView from "./ProjectView";
@@ -32,12 +34,13 @@ interface UserInfo {
 export default function CommandCenterApp({ initialUser }: { initialUser: UserInfo }) {
   const router = useRouter();
   const [user, setUser] = useState<UserInfo>(initialUser);
-  const [activeTab, setActiveTab] = useState<"cockpit" | "crm" | "billing" | "cms" | "project">("cockpit");
+  const [activeTab, setActiveTab] = useState<"cockpit" | "crm" | "agenda" | "billing" | "cms" | "project">("cockpit");
   const [dark, setDark] = useState(false);
   const [showSec, setShowSec] = useState(false);
 
   // Cross-module bridges
   const [prefillSchool, setPrefillSchool] = useState<SchoolItem | null>(null);
+  const [prefillApptSchool, setPrefillApptSchool] = useState<SchoolItem | null>(null);
   const [crmSelectedId, setCrmSelectedId] = useState<string | null>(null);
 
   // Cmd+K Quick Search Palette
@@ -101,6 +104,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
   const navItems = [
     { id: "cockpit", label: "Cockpit Direction", Icon: LayoutDashboard },
     { id: "crm", label: "CRM & Vagues (660)", Icon: Building2 },
+    { id: "agenda", label: "Agenda & Carte RDV", Icon: Calendar },
     { id: "billing", label: "Facturation Tunisie", Icon: FileText },
     { id: "cms", label: "CMS & Formations (201)", Icon: BookOpen },
     { id: "project", label: "Mode Projet App", Icon: Kanban },
@@ -109,6 +113,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
   const pageMeta = {
     cockpit: { title: "Cockpit Direction EDUGO", sub: "Vue unifiée : Pipeline 660 écoles, CA TND, Formations CNP & Roadmap App existante" },
     crm: { title: "CRM Prospects & Prospection par Vagues", sub: "660 collèges & lycées privés tunisiens · Tunnel Kanban 7 étapes · Carte de Tunisie" },
+    agenda: { title: "Agenda & Carte des Rendez-vous Placés", sub: "Bookez vos démos/visites écoles, visualisez votre tournée numérotée sur la carte et exportez vers Apple/Google Calendar (.ics)" },
     billing: { title: "Facturation & Gestion Commerciale (Tunisie)", sub: "Devis → Bon de Commande → Facture verrouillée → Avoir · Conforme Loi de Finances (TND millimes, TVA, Timbre, RS)" },
     cms: { title: "CMS Commercial & Studio Formations CNP", sub: "201 manuels officiels CNP + 32 Battlecards concurrentielles + Scripts & Offres" },
     project: { title: "Mode Projet — Pilotage App EDUGO Existante", sub: "Roadmap priorisée P0/P1/P2 synchronisée avec vos vagues commerciales" },
@@ -229,6 +234,20 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
             onCreateInvoiceForSchool={(school) => {
               setPrefillSchool(school);
               setActiveTab("billing");
+            }}
+            onBookAppointmentForSchool={(school) => {
+              setPrefillApptSchool(school);
+              setActiveTab("agenda");
+            }}
+          />
+        )}
+        {activeTab === "agenda" && (
+          <AgendaView
+            prefillSchool={prefillApptSchool}
+            onClearPrefill={() => setPrefillApptSchool(null)}
+            onOpenSchool={(schoolId) => {
+              setCrmSelectedId(schoolId);
+              setActiveTab("crm");
             }}
           />
         )}

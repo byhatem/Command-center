@@ -67,7 +67,7 @@ interface OverviewData {
 export default function CockpitView({
   onNavigate,
 }: {
-  onNavigate: (tab: "cockpit" | "crm" | "billing" | "cms" | "project") => void;
+  onNavigate: (tab: "cockpit" | "crm" | "agenda" | "billing" | "cms" | "project") => void;
 }) {
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
