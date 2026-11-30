@@ -4,10 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { logAudit, requireUser } from "@/lib/security";
 
 const patchSchema = z.object({
+  titre: z.string().min(2).optional(),
+  type: z.enum(["DEMO_VISIO", "VISITE_ECOLE", "APPEL_QUALIF", "SIGNATURE"]).optional(),
   statut: z.enum(["PLANIFIE", "CONFIRME", "REALISE", "REPORTE", "ANNULE"]).optional(),
   dateDebut: z.string().optional(),
   dureeMin: z.number().int().min(10).max(480).optional(),
   lieuOuLien: z.string().optional(),
+  contactNom: z.string().optional(),
   notes: z.string().optional(),
 });
 

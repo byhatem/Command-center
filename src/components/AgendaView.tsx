@@ -1,20 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Calendar,
   MapPin,
   Plus,
   Clock,
-  Video,
-  Building2,
   Phone,
+  Mail,
+  Globe,
   CheckCircle2,
   Download,
   Trash2,
   Search,
   X,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Save,
+  FileText,
+  Sparkles,
+  User,
 } from "lucide-react";
+import { formatTndClient } from "@/lib/constants";
 import type { SchoolItem } from "./CrmView";
 
 interface AppointmentRecord {
@@ -32,6 +40,11 @@ interface AppointmentRecord {
     id: string;
     nom: string;
     nomArabe: string;
+    segmentCible: string;
+    tagProgramme: string;
+    cycleSecondaire: string;
+    plateformeEleve: string;
+    plateformeDetail: string;
     gouvernorat: string;
     delegation: string;
     adresse: string;
@@ -39,16 +52,137 @@ interface AppointmentRecord {
     longitude: number;
     vague: string;
     stage: string;
+    offreCible: string;
+    montantEstimeMillimes: number;
+    nbElevesNum: number;
     telephone: string;
+    email: string;
+    siteWeb: string;
     directeurFondateur: string;
+    commentaires: string;
   };
+}
+
+const START_HOUR = 8;
+const END_HOUR = 19;
+const HOUR_HEIGHT = 58; // px per hour on Week grid
+const DAYS_SHORT = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+const TYPE_META: Record<
+  string,
+  { label: string; short: string; hex: string; blockCls: string }
+> = {
+  VISITE_ECOLE: {
+    label: "🏫 Visite sur place",
+    short: "Visite",
+    hex: "#2563eb",
+    blockCls:
+      "bg-blue-600/15 dark:bg-blue-500/20 border-l-4 border-blue-600 text-blue-950 dark:text-blue-100 hover:bg-blue-600/25",
+  },
+  DEMO_VISIO: {
+    label: "💻 Démo Visio",
+    short: "Visio",
+    hex: "#7c3aed",
+    blockCls:
+      "bg-violet-600/15 dark:bg-violet-500/20 border-l-4 border-violet-600 text-violet-950 dark:text-violet-100 hover:bg-violet-600/25",
+  },
+  APPEL_QUALIF: {
+    label: "📞 Appel Direction",
+    short: "Appel",
+    hex: "#0284c7",
+    blockCls:
+      "bg-sky-600/15 dark:bg-sky-500/20 border-l-4 border-sky-500 text-sky-950 dark:text-sky-100 hover:bg-sky-600/25",
+  },
+  SIGNATURE: {
+    label: "✍️ Signature Contrat",
+    short: "Signature",
+    hex: "#059669",
+    blockCls:
+      "bg-emerald-600/15 dark:bg-emerald-500/20 border-l-4 border-emerald-600 text-emerald-950 dark:text-emerald-100 hover:bg-emerald-600/25",
+  },
+};
+
+function startOfWeekMonday(d: Date): Date {
+  const res = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = res.getDay(); // 0=Sun..6=Sat
+  const diff = day === 0 ? -6 : 1 - day;
+  res.setDate(res.getDate() + diff);
+  return res;
+}
+
+function sameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function fmtHM(d: Date): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function fmtLocalDatetimeInput(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  const h = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${y}-${m}-${day}T${h}:${min}`;
+}
+
+function googleCalendarUrl(appt: AppointmentRecord): string {
+  const start = new Date(appt.dateDebut);
+  const end = new Date(start.getTime() + appt.dureeMin * 60_000);
+  const toGcal = (d: Date) =>
+    d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const title = `EDUGO — ${appt.school.nom} (${appt.titre})`;
+  const details = [
+    `Établissement : ${appt.school.nom} (${appt.school.id})`,
+    `Interlocuteur : ${appt.contactNom || appt.school.directeurFondateur}`,
+    `Téléphone : ${appt.school.telephone}`,
+    `Plateforme actuelle : ${
+      appt.school.plateformeEleve === "Oui" ? appt.school.plateformeDetail : "Aucune"
+    }`,
+    `Offre ciblée : ${appt.school.offreCible} (${formatTndClient(
+      appt.school.montantEstimeMillimes
+    )})`,
+    appt.notes ? `\nNotes de préparation :\n${appt.notes}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const loc = appt.lieuOuLien || `${appt.school.adresse}, ${appt.school.gouvernorat}`;
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: title,
+    dates: `${toGcal(start)}/${toGcal(end)}`,
+    details,
+    location: loc,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function getBattlecardAngle(platDetail: string, vague: string): string {
+  const p = (platDetail || "").toLowerCase();
+  if (p.includes("noor") || p.includes("mcourser")) {
+    return "Concurrent direct captif (Les Écoles Idéales) : jouez la neutralité totale et la marque blanche indépendante.";
+  }
+  if (p.includes("pronote")) {
+    return "PRONOTE gère la vie scolaire mais 0 contenu CNP : vendez EDUGO en plug-in 48h (cours + exos auto-corrigés).";
+  }
+  if (p.includes("educanet") || p.includes("amed") || p.includes("vnext") || p.includes("vyzyo")) {
+    return "ERP administratif déjà en place : gardez leur ERP intact et ajoutez la couche pédagogique interactive 9ème & Bac.";
+  }
+  if (vague === "V2") {
+    return "Cible Expansion : proposez directement le modèle viral « École à 0 DT » (89–119 DT/parent + 15–20% rétrocession).";
+  }
+  return "Double douleur parents (800–2 500 DT sur TakiAcademy) : équipez l'école avec un suivi interactif 8× moins cher.";
 }
 
 const MAP_LON_MIN = 7.35;
 const MAP_LON_MAX = 11.75;
 const MAP_LAT_MIN = 30.05;
 const MAP_LAT_MAX = 37.55;
-
 function project(lon: number, lat: number): [number, number] {
   return [
     30 + ((lon - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN)) * 440,
@@ -56,56 +190,60 @@ function project(lon: number, lat: number): [number, number] {
   ];
 }
 
-const TYPE_META: Record<string, { label: string; color: string }> = {
-  VISITE_ECOLE: { label: "🏫 Visite sur place", color: "#2563eb" },
-  DEMO_VISIO: { label: "💻 Démo Visio", color: "#7c3aed" },
-  APPEL_QUALIF: { label: "📞 Appel Direction", color: "#0ea5e9" },
-  SIGNATURE: { label: "✍️ Signature Contrat", color: "#10b981" },
-};
-
 export default function AgendaView({
   prefillSchool,
   onClearPrefill,
   onOpenSchool,
+  onCreateInvoice,
 }: {
   prefillSchool?: SchoolItem | null;
   onClearPrefill: () => void;
   onOpenSchool: (schoolId: string) => void;
+  onCreateInvoice?: (school: SchoolItem) => void;
 }) {
   const [items, setItems] = useState<AppointmentRecord[]>([]);
-  const [scope, setScope] = useState<"all" | "upcoming" | "today" | "week">("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [showModal, setShowModal] = useState(false);
-  const [toast, setToast] = useState("");
+  const [viewMode, setViewMode] = useState<"week" | "month" | "map">("week");
+  const [cursorDate, setCursorDate] = useState<Date>(() => new Date());
+  const [selected, setSelected] = useState<AppointmentRecord | null>(null);
+  const [savingDetail, setSavingDetail] = useState(false);
 
-  // Booking form state
+  // Booking Modal State
+  const [showModal, setShowModal] = useState(false);
   const [schoolSearch, setSchoolSearch] = useState("");
   const [schoolOptions, setSchoolOptions] = useState<SchoolItem[]>([]);
-  const [pickedSchool, setPickedSchool] = useState<{ id: string; nom: string; gouvernorat: string; adresse: string; directeur: string } | null>(null);
+  const [pickedSchool, setPickedSchool] = useState<{
+    id: string;
+    nom: string;
+    gouvernorat: string;
+    adresse: string;
+    directeur: string;
+  } | null>(null);
   const [titre, setTitre] = useState("Démo live EDUGO (LMS Interactif CNP)");
   const [type, setType] = useState<"DEMO_VISIO" | "VISITE_ECOLE" | "APPEL_QUALIF" | "SIGNATURE">("VISITE_ECOLE");
   const [dateDebut, setDateDebut] = useState(() => {
     const d = new Date(Date.now() + 86400 * 1000);
     d.setHours(10, 0, 0, 0);
-    return d.toISOString().slice(0, 16);
+    return fmtLocalDatetimeInput(d);
   });
   const [dureeMin, setDureeMin] = useState(45);
   const [lieuOuLien, setLieuOuLien] = useState("");
   const [contactNom, setContactNom] = useState("");
   const [notes, setNotes] = useState("");
+  const [autoOpenGcal, setAutoOpenGcal] = useState(false);
+  const [toast, setToast] = useState("");
 
   const notify = (m: string) => {
     setToast(m);
-    setTimeout(() => setToast(""), 2400);
+    setTimeout(() => setToast(""), 2600);
   };
 
   const loadAppts = useCallback(async () => {
-    const res = await fetch(`/api/appointments?scope=${scope}`);
+    const res = await fetch("/api/appointments?scope=all");
     if (res.ok) {
       const d = await res.json();
       setItems(d.items || []);
     }
-  }, [scope]);
+  }, []);
 
   useEffect(() => {
     loadAppts();
@@ -117,11 +255,25 @@ export default function AgendaView({
         id: prefillSchool.id,
         nom: prefillSchool.nom,
         gouvernorat: prefillSchool.gouvernorat,
-        adresse: prefillSchool.adresse !== "Non communiqué" ? prefillSchool.adresse : prefillSchool.gouvernorat,
-        directeur: prefillSchool.directeurFondateur !== "Non communiqué" ? prefillSchool.directeurFondateur : "",
+        adresse:
+          prefillSchool.adresse !== "Non communiqué"
+            ? prefillSchool.adresse
+            : prefillSchool.gouvernorat,
+        directeur:
+          prefillSchool.directeurFondateur !== "Non communiqué"
+            ? prefillSchool.directeurFondateur
+            : "",
       });
-      setLieuOuLien(prefillSchool.adresse !== "Non communiqué" ? prefillSchool.adresse : prefillSchool.gouvernorat);
-      setContactNom(prefillSchool.directeurFondateur !== "Non communiqué" ? prefillSchool.directeurFondateur : "");
+      setLieuOuLien(
+        prefillSchool.adresse !== "Non communiqué"
+          ? prefillSchool.adresse
+          : prefillSchool.gouvernorat
+      );
+      setContactNom(
+        prefillSchool.directeurFondateur !== "Non communiqué"
+          ? prefillSchool.directeurFondateur
+          : ""
+      );
       setShowModal(true);
       onClearPrefill();
     }
@@ -138,9 +290,47 @@ export default function AgendaView({
         const d = await res.json();
         setSchoolOptions(d.items || []);
       }
-    }, 150);
+    }, 140);
     return () => clearTimeout(t);
   }, [showModal, schoolSearch]);
+
+  // Week days (Mon..Sun)
+  const weekStart = useMemo(() => startOfWeekMonday(cursorDate), [cursorDate]);
+  const weekDays = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(weekStart);
+        d.setDate(weekStart.getDate() + i);
+        return d;
+      }),
+    [weekStart]
+  );
+
+  // Month grid (42 cells starting Monday)
+  const monthCells = useMemo(() => {
+    const first = new Date(cursorDate.getFullYear(), cursorDate.getMonth(), 1);
+    const start = startOfWeekMonday(first);
+    return Array.from({ length: 42 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return d;
+    });
+  }, [cursorDate]);
+
+  const activeItems = useMemo(() => items.filter((i) => i.statut !== "ANNULE"), [items]);
+
+  function shiftPeriod(dir: -1 | 1) {
+    const next = new Date(cursorDate);
+    if (viewMode === "week") next.setDate(next.getDate() + dir * 7);
+    else next.setMonth(next.getMonth() + dir);
+    setCursorDate(next);
+  }
+
+  function openBookAtSlot(day: Date, hour = 10) {
+    const slot = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0, 0);
+    setDateDebut(fmtLocalDatetimeInput(slot));
+    setShowModal(true);
+  }
 
   async function bookAppt(e: React.FormEvent) {
     e.preventDefault();
@@ -160,35 +350,71 @@ export default function AgendaView({
       }),
     });
     if (res.ok) {
+      const created: AppointmentRecord = await res.json();
       setShowModal(false);
       setNotes("");
-      notify("Rendez-vous booké ! École avancée en « Démo planifiée » sur le Kanban.");
-      loadAppts();
+      await loadAppts();
+      setSelected(created);
+      notify("RDV booké ! École avancée en « Démo planifiée » sur le Kanban.");
+      if (autoOpenGcal) {
+        window.open(googleCalendarUrl(created), "_blank", "noopener,noreferrer");
+      }
     }
   }
 
-  async function updateStatut(id: string, statut: string) {
-    const res = await fetch(`/api/appointments/${id}`, {
+  async function saveSelectedDetail() {
+    if (!selected) return;
+    setSavingDetail(true);
+    const res = await fetch(`/api/appointments/${selected.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ statut }),
+      body: JSON.stringify({
+        titre: selected.titre,
+        type: selected.type,
+        statut: selected.statut,
+        dateDebut: new Date(selected.dateDebut).toISOString(),
+        dureeMin: Number(selected.dureeMin),
+        lieuOuLien: selected.lieuOuLien,
+        contactNom: selected.contactNom,
+        notes: selected.notes,
+      }),
     });
+    setSavingDetail(false);
     if (res.ok) {
-      notify(`Statut RDV → ${statut}`);
+      const updated = await res.json();
+      setSelected(updated);
       loadAppts();
+      notify("Fiche rendez-vous et notes sauvegardées !");
     }
   }
 
-  async function removeAppt(id: string) {
-    await fetch(`/api/appointments/${id}`, { method: "DELETE" });
-    notify("Rendez-vous supprimé.");
+  async function deleteSelected() {
+    if (!selected) return;
+    await fetch(`/api/appointments/${selected.id}`, { method: "DELETE" });
+    setSelected(null);
     loadAppts();
+    notify("Rendez-vous supprimé.");
   }
 
-  const activeItems = items.filter((i) => i.statut !== "ANNULE");
-  const visitesCount = activeItems.filter((i) => i.type === "VISITE_ECOLE").length;
-  const visioCount = activeItems.filter((i) => i.type === "DEMO_VISIO").length;
-  const doneCount = activeItems.filter((i) => i.statut === "REALISE").length;
+  const today = new Date();
+  const headerPeriodLabel =
+    viewMode === "week"
+      ? `Semaine du ${weekDays[0].toLocaleDateString("fr-FR", {
+          day: "2-digit",
+          month: "short",
+        })} au ${weekDays[6].toLocaleDateString("fr-FR", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })}`
+      : cursorDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+
+  // Preview end time in modal
+  const modalEndStr = useMemo(() => {
+    const dt = new Date(dateDebut);
+    if (Number.isNaN(dt.getTime())) return "—";
+    return fmtHM(new Date(dt.getTime() + dureeMin * 60_000));
+  }, [dateDebut, dureeMin]);
 
   return (
     <div className="space-y-4">
@@ -198,70 +424,277 @@ export default function AgendaView({
         </div>
       )}
 
-      {/* Top KPI & Scope Controls */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      {/* Top Google-Calendar-style Toolbar */}
+      <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: "all", label: `Tous les RDV (${items.length})` },
-            { id: "today", label: "Aujourd'hui" },
-            { id: "week", label: "7 prochains jours" },
-            { id: "upcoming", label: "À venir" },
-          ].map((s) => (
+          <button
+            onClick={() => setCursorDate(new Date())}
+            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold"
+          >
+            Aujourd&apos;hui
+          </button>
+          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
             <button
-              key={s.id}
-              onClick={() => setScope(s.id as "all" | "upcoming" | "today" | "week")}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
-                scope === s.id
-                  ? "bg-blue-600 text-white border-blue-600"
-                  : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
-              }`}
+              onClick={() => shiftPeriod(-1)}
+              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+              title="Précédent"
             >
-              {s.label}
+              <ChevronLeft className="w-4 h-4" />
             </button>
-          ))}
+            <button
+              onClick={() => shiftPeriod(1)}
+              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 border-l border-slate-200 dark:border-slate-700"
+              title="Suivant"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          <h2 className="text-sm font-bold capitalize px-1">{headerPeriodLabel}</h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="text-slate-500">
-            🏫 <strong>{visitesCount}</strong> terrain · 💻 <strong>{visioCount}</strong> visio · ✅{" "}
-            <strong>{doneCount}</strong> réalisé(s)
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950 text-xs">
+            {[
+              { id: "week", label: "Semaine (Créneaux)", Icon: Clock },
+              { id: "month", label: "Mois", Icon: Calendar },
+              { id: "map", label: `Carte RDV (${activeItems.length})`, Icon: MapPin },
+            ].map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                onClick={() => setViewMode(id as "week" | "month" | "map")}
+                className={`px-3 py-1.5 rounded-lg font-semibold inline-flex items-center gap-1.5 transition ${
+                  viewMode === id
+                    ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+
           <button
             onClick={() => setShowModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
           >
-            <Plus className="w-4 h-4" /> Booker un RDV
+            <Plus className="w-4 h-4" /> Nouveau RDV
           </button>
         </div>
       </div>
 
-      {/* Split Layout: Left = Interactive Geolocated RDV Map of Tunisia | Right = Chronological Agenda Cards */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        {/* MAP OF PLACED APPOINTMENTS */}
-        <div className="xl:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div>
-              <h3 className="font-bold text-sm flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-blue-600" /> Carte des Rendez-vous Placés (Tournées Tunisie)
-              </h3>
-              <p className="text-xs text-slate-500">
-                Points numérotés dans l&apos;ordre chronologique de vos RDV confirmés/planifiés
-              </p>
+      {/* ==================== 1. WEEKLY TIME-SLOT GRID (GOOGLE CALENDAR STYLE) ==================== */}
+      {viewMode === "week" && (
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          {/* Day Headers */}
+          <div className="grid grid-cols-[64px_repeat(7,minmax(120px,1fr))] border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 overflow-x-auto">
+            <div className="p-2 text-[10px] font-mono text-slate-400 flex items-end justify-center">
+              GMT+1
             </div>
-            <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-600 font-bold">
-              {activeItems.length} RDV géolocalisé(s)
-            </span>
+            {weekDays.map((day, idx) => {
+              const isToday = sameDay(day, today);
+              const dayCount = activeItems.filter((a) => sameDay(new Date(a.dateDebut), day)).length;
+              return (
+                <div
+                  key={idx}
+                  className="p-2.5 text-center border-l border-slate-200 dark:border-slate-800"
+                >
+                  <div className="text-[11px] font-semibold uppercase text-slate-500">
+                    {DAYS_SHORT[idx]}
+                  </div>
+                  <div className="mt-1 flex items-center justify-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${
+                        isToday
+                          ? "bg-blue-600 text-white"
+                          : "text-slate-800 dark:text-slate-100"
+                      }`}
+                    >
+                      {day.getDate()}
+                    </span>
+                    {dayCount > 0 && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold">
+                        {dayCount}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 mt-3 p-3">
-            <svg viewBox="0 0 500 660" className="w-full max-w-[420px] h-[500px]">
+          {/* Hourly Time Grid */}
+          <div className="overflow-x-auto max-h-[650px] overflow-y-auto custom-scroll">
+            <div
+              className="grid grid-cols-[64px_repeat(7,minmax(120px,1fr))] relative"
+              style={{ height: `${(END_HOUR - START_HOUR + 1) * HOUR_HEIGHT}px` }}
+            >
+              {/* Hour Labels Column */}
+              <div className="relative bg-slate-50/50 dark:bg-slate-950/40">
+                {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i).map(
+                  (h) => (
+                    <div
+                      key={h}
+                      className="absolute w-full text-right pr-2.5 text-[11px] font-mono text-slate-400 -mt-2"
+                      style={{ top: `${(h - START_HOUR) * HOUR_HEIGHT}px` }}
+                    >
+                      {String(h).padStart(2, "0")}:00
+                    </div>
+                  )
+                )}
+              </div>
+
+              {/* 7 Day Columns */}
+              {weekDays.map((day, dIdx) => {
+                const dayEvents = activeItems.filter((a) => sameDay(new Date(a.dateDebut), day));
+                return (
+                  <div
+                    key={dIdx}
+                    className="relative border-l border-slate-200 dark:border-slate-800"
+                  >
+                    {/* Clickable empty hourly slots */}
+                    {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i).map(
+                      (h) => (
+                        <div
+                          key={h}
+                          onClick={() => openBookAtSlot(day, h)}
+                          title={`Cliquer pour booker un RDV le ${day.toLocaleDateString("fr-FR")} à ${h}h00`}
+                          className="border-b border-slate-100 dark:border-slate-800/70 hover:bg-blue-500/5 cursor-pointer transition"
+                          style={{ height: `${HOUR_HEIGHT}px` }}
+                        />
+                      )
+                    )}
+
+                    {/* Placed Appointment Blocks (exact start -> end height!) */}
+                    {dayEvents.map((ev) => {
+                      const start = new Date(ev.dateDebut);
+                      const end = new Date(start.getTime() + ev.dureeMin * 60_000);
+                      const startMinutesFromTop =
+                        (start.getHours() - START_HOUR) * 60 + start.getMinutes();
+                      const topPx = Math.max(0, (startMinutesFromTop / 60) * HOUR_HEIGHT);
+                      const heightPx = Math.max(36, (ev.dureeMin / 60) * HOUR_HEIGHT - 2);
+                      const meta = TYPE_META[ev.type] || TYPE_META.VISITE_ECOLE;
+                      return (
+                        <button
+                          key={ev.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelected(ev);
+                          }}
+                          style={{ top: `${topPx}px`, height: `${heightPx}px` }}
+                          className={`absolute left-1 right-1 z-10 rounded-lg px-2 py-1 text-left overflow-hidden shadow-sm transition ${meta.blockCls}`}
+                        >
+                          <div className="flex items-center justify-between gap-1 text-[10px] font-mono font-bold">
+                            <span>
+                              {fmtHM(start)}–{fmtHM(end)}
+                            </span>
+                            <span className="opacity-75">{ev.dureeMin}m</span>
+                          </div>
+                          <div className="text-[11px] font-bold leading-tight truncate mt-0.5">
+                            {ev.school.nom}
+                          </div>
+                          {heightPx >= 48 && (
+                            <div className="text-[10px] opacity-80 truncate">
+                              {ev.contactNom || ev.school.gouvernorat} · {meta.short}
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 flex flex-wrap justify-between gap-2">
+            <span>💡 Astuce : cliquez sur n&apos;importe quel créneau libre pour booker un RDV, ou cliquez sur un bloc pour ouvrir la fiche briefing complète.</span>
+            <span>Visites · Démos Visio · Appels · Signatures</span>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 2. MONTHLY CALENDAR GRID ==================== */}
+      {viewMode === "month" && (
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+            {DAYS_SHORT.map((d) => (
+              <div key={d} className="py-2 text-center text-[11px] font-bold uppercase text-slate-500">
+                {d}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-800">
+            {monthCells.map((day, idx) => {
+              const inMonth = day.getMonth() === cursorDate.getMonth();
+              const isToday = sameDay(day, today);
+              const dayEvents = activeItems.filter((a) => sameDay(new Date(a.dateDebut), day));
+              return (
+                <div
+                  key={idx}
+                  onClick={() => openBookAtSlot(day, 10)}
+                  className={`min-h-[110px] p-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition ${
+                    !inMonth ? "bg-slate-50/60 dark:bg-slate-950/60 opacity-50" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span
+                      className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                        isToday ? "bg-blue-600 text-white" : ""
+                      }`}
+                    >
+                      {day.getDate()}
+                    </span>
+                    {dayEvents.length > 0 && (
+                      <span className="text-[10px] font-mono text-slate-400">{dayEvents.length} RDV</span>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    {dayEvents.slice(0, 3).map((ev) => {
+                      const s = new Date(ev.dateDebut);
+                      const e = new Date(s.getTime() + ev.dureeMin * 60_000);
+                      const meta = TYPE_META[ev.type] || TYPE_META.VISITE_ECOLE;
+                      return (
+                        <button
+                          key={ev.id}
+                          onClick={(evt) => {
+                            evt.stopPropagation();
+                            setSelected(ev);
+                          }}
+                          className={`w-full text-left px-1.5 py-1 rounded text-[10px] truncate block ${meta.blockCls}`}
+                        >
+                          <span className="font-mono font-bold">
+                            {fmtHM(s)}–{fmtHM(e)}
+                          </span>{" "}
+                          {ev.school.nom}
+                        </button>
+                      );
+                    })}
+                    {dayEvents.length > 3 && (
+                      <div className="text-[10px] text-blue-600 font-semibold pl-1">
+                        +{dayEvents.length - 3} autres
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 3. GEOLOCATED MAP OF PLACED APPOINTMENTS ==================== */}
+      {viewMode === "map" && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div className="xl:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center">
+            <div className="w-full flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+              <h3 className="font-bold text-sm">Carte des RDV Placés (Itinéraire Chronologique)</h3>
+              <span className="text-xs font-mono text-blue-600 font-bold">{activeItems.length} RDV</span>
+            </div>
+            <svg viewBox="0 0 500 660" className="w-full max-w-[420px] h-[500px] bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
               <path
                 d="M159,66 L195,55 L245,42 L285,35 L302,48 L308,74 L335,76 L365,55 L384,65 L370,96 L342,112 L338,140 L356,162 L378,186 L376,216 L360,256 L336,288 L306,310 L300,340 L330,360 L374,368 L398,396 L416,422 L398,465 L365,505 L330,545 L292,598 L266,625 L244,580 L236,520 L216,470 L176,432 L120,390 L76,348 L92,310 L132,276 L142,232 L138,176 L142,126 Z"
                 className="fill-slate-200/80 dark:fill-slate-800/80 stroke-slate-400 dark:stroke-slate-600"
                 strokeWidth="1.5"
               />
-
-              {/* Route polyline connecting chronological appointments */}
               {activeItems.length >= 2 && (
                 <polyline
                   fill="none"
@@ -274,181 +707,338 @@ export default function AgendaView({
                     .join(" ")}
                 />
               )}
-
-              {/* Numbered Appointment Pins */}
               {activeItems.map((appt, idx) => {
                 const [cx, cy] = project(appt.school.longitude, appt.school.latitude);
-                const col =
-                  appt.statut === "REALISE"
-                    ? "#10b981"
-                    : TYPE_META[appt.type]?.color || "#2563eb";
-                const isSel = selectedId === appt.id;
+                const col = appt.statut === "REALISE" ? "#10b981" : TYPE_META[appt.type]?.hex || "#2563eb";
                 return (
-                  <g
-                    key={appt.id}
-                    className="cursor-pointer"
-                    onClick={() => setSelectedId(appt.id)}
-                  >
-                    {isSel && (
-                      <circle cx={cx} cy={cy} r="17" fill={col} opacity="0.22" />
-                    )}
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={isSel ? "11.5" : "9.5"}
-                      fill={col}
-                      stroke="#ffffff"
-                      strokeWidth="2"
-                    />
-                    <text
-                      x={cx}
-                      y={cy + 3.5}
-                      textAnchor="middle"
-                      fontSize="9"
-                      fontWeight="800"
-                      fill="#ffffff"
-                    >
+                  <g key={appt.id} className="cursor-pointer" onClick={() => setSelected(appt)}>
+                    <circle cx={cx} cy={cy} r="10.5" fill={col} stroke="#ffffff" strokeWidth="2" />
+                    <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff">
                       {idx + 1}
                     </text>
-                    <title>
-                      {`#${idx + 1} ${appt.school.nom} (${appt.school.gouvernorat}) — ${new Date(
-                        appt.dateDebut
-                      ).toLocaleString("fr-FR")}`}
-                    </title>
                   </g>
                 );
               })}
             </svg>
+          </div>
 
-            <div className="flex flex-wrap gap-3 text-[11px] text-slate-500 mt-2">
-              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Visite École</span>
-              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-violet-600" /> Démo Visio</span>
-              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> Appel</span>
-              <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Réalisé / Signature</span>
+          <div className="xl:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 max-h-[580px] overflow-y-auto custom-scroll">
+            <h3 className="font-bold text-sm pb-2 border-b border-slate-100 dark:border-slate-800">
+              Liste de vos RDV placés (cliquez pour ouvrir le Briefing complet)
+            </h3>
+            {activeItems.map((appt, idx) => {
+              const s = new Date(appt.dateDebut);
+              const e = new Date(s.getTime() + appt.dureeMin * 60_000);
+              return (
+                <div
+                  key={appt.id}
+                  onClick={() => setSelected(appt)}
+                  className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 cursor-pointer flex items-start justify-between gap-3 text-xs"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold inline-flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <div>
+                      <div className="font-bold text-sm">{appt.school.nom}</div>
+                      <div className="text-slate-500 mt-0.5 font-mono">
+                        {s.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "short" })} ·{" "}
+                        <strong>
+                          {fmtHM(s)} → {fmtHM(e)}
+                        </strong>{" "}
+                        ({appt.dureeMin} min)
+                      </div>
+                      <div className="text-slate-500 mt-0.5">
+                        {appt.school.gouvernorat} · {appt.contactNom || appt.school.directeurFondateur}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-bold text-[10px]">
+                    {appt.statut}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== COMPLETE CRM MEETING BRIEF DRAWER ==================== */}
+      {selected && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex justify-end">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full overflow-y-auto custom-scroll p-6 space-y-5 shadow-2xl border-l border-slate-200 dark:border-slate-800 text-xs">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white font-bold text-[10px]">
+                    {TYPE_META[selected.type]?.label || selected.type}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold text-[10px]">
+                    {selected.school.vague} · {selected.school.segmentCible}
+                  </span>
+                  <span className="font-mono text-slate-400">{selected.school.id}</span>
+                </div>
+                <h2 className="text-lg font-bold mt-1.5">{selected.school.nom}</h2>
+                {selected.school.nomArabe !== "Non communiqué" && (
+                  <div className="text-slate-500" dir="rtl">
+                    {selected.school.nomArabe}
+                  </div>
+                )}
+              </div>
+              <button onClick={() => setSelected(null)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Exact Time Slot Banner (Start -> End + Duration) */}
+            {(() => {
+              const s = new Date(selected.dateDebut);
+              const e = new Date(s.getTime() + selected.dureeMin * 60_000);
+              return (
+                <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider text-blue-300 font-bold">
+                      Créneau Confirmé (Heure de début → Heure de fin)
+                    </div>
+                    <div className="text-base font-bold mt-0.5 capitalize">
+                      {s.toLocaleDateString("fr-FR", {
+                        weekday: "long",
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </div>
+                    <div className="font-mono text-emerald-400 font-bold text-sm mt-0.5">
+                      {fmtHM(s)} → {fmtHM(e)} ({selected.dureeMin} min)
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={googleCalendarUrl(selected)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Google Calendar
+                    </a>
+                    <a
+                      href={`/api/appointments/${selected.id}/ics`}
+                      className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" /> .ics
+                    </a>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* WHO AM I MEETING? — Complete Prospect Profile Card */}
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-sm flex items-center gap-1.5">
+                  <User className="w-4 h-4 text-blue-600" /> Qui j&apos;ai en face — Briefing Établissement
+                </h3>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      const sid = selected.schoolId;
+                      setSelected(null);
+                      onOpenSchool(sid);
+                    }}
+                    className="text-blue-600 font-semibold hover:underline"
+                  >
+                    Fiche CRM →
+                  </button>
+                  {onCreateInvoice && (
+                    <button
+                      onClick={() => {
+                        const sc = selected.school;
+                        setSelected(null);
+                        onCreateInvoice({
+                          ...sc,
+                          groupeScolaire: "",
+                          region: "",
+                          matriculeFiscalClient: "",
+                          prioriteProspection: "Haute",
+                          probabilite: 50,
+                          prochainRappel: null,
+                        });
+                      }}
+                      className="text-emerald-600 font-semibold hover:underline inline-flex items-center gap-1"
+                    >
+                      <FileText className="w-3.5 h-3.5" /> Créer Devis
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[10px] text-slate-400">Directeur / Interlocuteur</div>
+                  <div className="font-bold mt-0.5">
+                    {selected.contactNom || selected.school.directeurFondateur || "Non communiqué"}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[10px] text-slate-400">Cycle &amp; Programme</div>
+                  <div className="font-bold mt-0.5">
+                    {selected.school.cycleSecondaire} · {selected.school.tagProgramme} (~{selected.school.nbElevesNum} él.)
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[10px] text-slate-400">Plateforme actuelle détectée</div>
+                  <div className="font-bold mt-0.5 text-sky-600 dark:text-sky-400">
+                    {selected.school.plateformeEleve === "Oui"
+                      ? `💻 ${selected.school.plateformeDetail}`
+                      : "Aucune plateforme identifiée"}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[10px] text-slate-400">Potentiel Deal &amp; Offre Cible</div>
+                  <div className="font-bold mt-0.5 text-emerald-600 dark:text-emerald-400 font-mono">
+                    {formatTndClient(selected.school.montantEstimeMillimes)} ({selected.school.offreCible})
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4 text-[11px] text-slate-600 dark:text-slate-300 pt-1">
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" /> {selected.school.telephone}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Mail className="w-3.5 h-3.5 text-slate-400" /> {selected.school.email}
+                </span>
+                {selected.school.siteWeb !== "Non communiqué" && (
+                  <span className="inline-flex items-center gap-1">
+                    <Globe className="w-3.5 h-3.5 text-slate-400" /> {selected.school.siteWeb}
+                  </span>
+                )}
+              </div>
+
+              {/* Automatic Commercial Battlecard Angle */}
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold">Angle commercial recommandé pour ce RDV :</div>
+                  <div className="mt-0.5">
+                    {getBattlecardAngle(selected.school.plateformeDetail, selected.school.vague)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Editable Meeting Details + Notes / Compte-rendu */}
+            <div className="space-y-3">
+              <h3 className="font-bold text-sm">Détails du créneau, Notes &amp; Compte-rendu</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="text-slate-500 block mb-1">Objet du RDV</label>
+                  <input
+                    value={selected.titre}
+                    onChange={(e) => setSelected({ ...selected, titre: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">Date &amp; heure de début</label>
+                  <input
+                    type="datetime-local"
+                    value={fmtLocalDatetimeInput(new Date(selected.dateDebut))}
+                    onChange={(e) =>
+                      setSelected({ ...selected, dateDebut: new Date(e.target.value).toISOString() })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-slate-500 block mb-1">Durée</label>
+                    <select
+                      value={selected.dureeMin}
+                      onChange={(e) => setSelected({ ...selected, dureeMin: Number(e.target.value) })}
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                    >
+                      <option value={30}>30 min</option>
+                      <option value={45}>45 min</option>
+                      <option value={60}>1h00</option>
+                      <option value={90}>1h30</option>
+                      <option value={120}>2h00</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-slate-500 block mb-1">Statut</label>
+                    <select
+                      value={selected.statut}
+                      onChange={(e) =>
+                        setSelected({
+                          ...selected,
+                          statut: e.target.value as AppointmentRecord["statut"],
+                        })
+                      }
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
+                    >
+                      <option value="PLANIFIE">Planifié</option>
+                      <option value="CONFIRME">Confirmé</option>
+                      <option value="REALISE">Réalisé ✅</option>
+                      <option value="REPORTE">Reporté</option>
+                      <option value="ANNULE">Annulé</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">Interlocuteur rencontré</label>
+                  <input
+                    value={selected.contactNom}
+                    onChange={(e) => setSelected({ ...selected, contactNom: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-500 block mb-1">
+                    {selected.type === "DEMO_VISIO" ? "Lien Visio (Meet/Zoom)" : "Adresse exacte"}
+                  </label>
+                  <input
+                    value={selected.lieuOuLien}
+                    onChange={(e) => setSelected({ ...selected, lieuOuLien: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-slate-500 block mb-1">
+                    Notes de préparation &amp; Compte-rendu du rendez-vous
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={selected.notes}
+                    onChange={(e) => setSelected({ ...selected, notes: e.target.value })}
+                    placeholder="Objections soulevées, nombre d'élèves exact, budget validé, prochaines étapes..."
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent leading-relaxed"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  onClick={deleteSelected}
+                  className="px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-500/10 font-semibold inline-flex items-center gap-1"
+                >
+                  <Trash2 className="w-4 h-4" /> Supprimer
+                </button>
+                <button
+                  onClick={saveSelectedDetail}
+                  disabled={savingDetail}
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Save className="w-4 h-4" /> {savingDetail ? "Sauvegarde..." : "Enregistrer la fiche RDV"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
+      )}
 
-        {/* CHRONOLOGICAL AGENDA LIST */}
-        <div className="xl:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col max-h-[610px]">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <h3 className="font-bold text-sm flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-emerald-500" /> Agenda des Rendez-vous ({items.length})
-            </h3>
-            <span className="text-[11px] text-slate-400">Export .ics compatible Apple &amp; Google Calendar</span>
-          </div>
-
-          <div className="mt-3 space-y-2.5 overflow-y-auto custom-scroll flex-1 pr-1">
-            {items.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500 space-y-2">
-                <div>Aucun rendez-vous sur cette période.</div>
-                <button
-                  onClick={() => setShowModal(true)}
-                  className="px-3.5 py-2 rounded-xl bg-blue-600 text-white font-semibold"
-                >
-                  + Booker votre premier RDV
-                </button>
-              </div>
-            ) : (
-              items.map((appt, idx) => {
-                const dt = new Date(appt.dateDebut);
-                const isSel = selectedId === appt.id;
-                return (
-                  <div
-                    key={appt.id}
-                    onClick={() => setSelectedId(appt.id)}
-                    className={`p-3.5 rounded-xl border transition cursor-pointer space-y-2 text-xs ${
-                      isSel
-                        ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/20"
-                        : "border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0">
-                          {idx + 1}
-                        </span>
-                        <div>
-                          <div className="font-bold text-sm leading-tight">{appt.school.nom}</div>
-                          <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {dt.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "short" })} à{" "}
-                              {dt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} ({appt.dureeMin} min)
-                            </span>
-                            <span>· {appt.school.gouvernorat}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <select
-                        value={appt.statut}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => updateStatut(appt.id, e.target.value)}
-                        className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold"
-                      >
-                        <option value="PLANIFIE">Planifié</option>
-                        <option value="CONFIRME">Confirmé</option>
-                        <option value="REALISE">Réalisé ✅</option>
-                        <option value="REPORTE">Reporté</option>
-                        <option value="ANNULE">Annulé</option>
-                      </select>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-medium">
-                        {TYPE_META[appt.type]?.label || appt.type}
-                      </span>
-                      <span className="font-medium text-slate-700 dark:text-slate-300">{appt.titre}</span>
-                    </div>
-
-                    <div className="text-[11px] text-slate-500 space-y-0.5">
-                      {appt.contactNom && (
-                        <div className="flex items-center gap-1.5">
-                          <Phone className="w-3 h-3" /> Contact : <strong>{appt.contactNom}</strong>{" "}
-                          {appt.school.telephone !== "Non communiqué" ? `(${appt.school.telephone})` : ""}
-                        </div>
-                      )}
-                      {appt.lieuOuLien && (
-                        <div className="flex items-center gap-1.5">
-                          {appt.type === "DEMO_VISIO" ? <Video className="w-3 h-3" /> : <Building2 className="w-3 h-3" />}
-                          <span>{appt.lieuOuLien}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-800" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => onOpenSchool(appt.schoolId)}
-                          className="text-blue-600 dark:text-blue-400 font-semibold hover:underline"
-                        >
-                          Ouvrir fiche CRM
-                        </button>
-                        <a
-                          href={`/api/appointments/${appt.id}/ics`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 font-semibold"
-                        >
-                          <Download className="w-3 h-3" /> Calendrier .ics
-                        </a>
-                      </div>
-                      <button
-                        onClick={() => removeAppt(appt.id)}
-                        className="text-slate-400 hover:text-rose-500"
-                        title="Supprimer RDV"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* BOOKING MODAL */}
+      {/* ==================== BOOKING MODAL ==================== */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <form
@@ -457,14 +1047,13 @@ export default function AgendaView({
           >
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <h2 className="text-base font-bold flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-blue-600" /> Booker un Rendez-vous Prospect
+                <Calendar className="w-4 h-4 text-blue-600" /> Planifier un Rendez-vous CRM
               </h2>
               <button type="button" onClick={() => setShowModal(false)}>
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Pick school among 660 */}
             {!pickedSchool ? (
               <div className="space-y-2">
                 <label className="text-slate-500 block font-semibold">Rechercher parmi les 660 écoles *</label>
@@ -510,11 +1099,7 @@ export default function AgendaView({
                     {pickedSchool.id} · {pickedSchool.gouvernorat}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setPickedSchool(null)}
-                  className="text-xs text-blue-600 hover:underline"
-                >
+                <button type="button" onClick={() => setPickedSchool(null)} className="text-xs text-blue-600 hover:underline">
                   Changer
                 </button>
               </div>
@@ -537,7 +1122,7 @@ export default function AgendaView({
                 </select>
               </div>
               <div>
-                <label className="text-slate-500 block mb-1">Durée (minutes)</label>
+                <label className="text-slate-500 block mb-1">Durée (Fin à {modalEndStr})</label>
                 <select
                   value={dureeMin}
                   onChange={(e) => setDureeMin(Number(e.target.value))}
@@ -545,12 +1130,13 @@ export default function AgendaView({
                 >
                   <option value={30}>30 min</option>
                   <option value={45}>45 min</option>
-                  <option value={60}>1 heure</option>
+                  <option value={60}>1h00</option>
                   <option value={90}>1h30</option>
+                  <option value={120}>2h00</option>
                 </select>
               </div>
               <div className="col-span-2">
-                <label className="text-slate-500 block mb-1">Date &amp; heure *</label>
+                <label className="text-slate-500 block mb-1">Date &amp; heure de début *</label>
                 <input
                   type="datetime-local"
                   required
@@ -569,7 +1155,7 @@ export default function AgendaView({
                 />
               </div>
               <div>
-                <label className="text-slate-500 block mb-1">Interlocuteur / Directeur</label>
+                <label className="text-slate-500 block mb-1">Interlocuteur</label>
                 <input
                   value={contactNom}
                   onChange={(e) => setContactNom(e.target.value)}
@@ -590,13 +1176,22 @@ export default function AgendaView({
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Points clés à présenter (ex: Pack Pilote 9ème & Bac, neutralité vs Noor...)"
+                  placeholder="Points clés, offre ciblée, objections anticipées..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoOpenGcal}
+                onChange={(e) => setAutoOpenGcal(e.target.checked)}
+              />
+              <span>Ouvrir automatiquement dans <strong>Google Calendar</strong> dès la confirmation</span>
+            </label>
+
+            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setShowModal(false)}

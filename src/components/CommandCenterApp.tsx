@@ -249,6 +249,10 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
               setCrmSelectedId(schoolId);
               setActiveTab("crm");
             }}
+            onCreateInvoice={(school) => {
+              setPrefillSchool(school);
+              setActiveTab("billing");
+            }}
           />
         )}
         {activeTab === "billing" && (
