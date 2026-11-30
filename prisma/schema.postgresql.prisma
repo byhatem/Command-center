@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -125,13 +126,19 @@ model School {
   probabilite           Int        @default(5)
   prochainRappel        DateTime?
   motifPerte            String?
+  assignedTo            String     @default("")
+  contratDebut          DateTime?
+  contratFin            DateTime?
+  renouvellementAuto    Boolean    @default(true)
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
   contacts              Contact[]
   activities            Activity[]
   appointments          Appointment[]
   onboardingSteps       OnboardingStep[]
+  documents             SchoolDocument[]
   invoices              Invoice[]
+  projectTasks          ProjectTask[]
 
   @@index([segmentCible])
   @@index([vague])
@@ -239,10 +246,68 @@ model Invoice {
   createdAt                 DateTime      @default(now())
   updatedAt                 DateTime      @updatedAt
   items                     InvoiceItem[]
+  payments                  InvoicePayment[]
 
   @@index([type, statut])
   @@index([schoolId])
   @@index([dateEmission])
+}
+
+model InvoicePayment {
+  id               String    @id @default(cuid())
+  invoiceId        String
+  invoice          Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  recuNumero       String    @unique
+  montantMillimes  Int
+  datePaiement     DateTime  @default(now())
+  dateEncaissement DateTime?
+  modePaiement     String    @default("Virement bancaire") // Virement bancaire | Chèque | Traite | Espèces | Carte / D17 | Retenue à la source
+  banque           String    @default("")
+  reference        String    @default("")
+  statut           String    @default("ENCAISSE") // ENCAISSE | EN_ATTENTE | IMPAYE
+  notes            String    @default("")
+  createdAt        DateTime  @default(now())
+
+  @@index([invoiceId])
+  @@index([datePaiement])
+  @@index([statut])
+}
+
+model Expense {
+  id                 String   @id @default(cuid())
+  fournisseur        String
+  fournisseurMf      String   @default("")
+  categorie          String   @default("HEBERGEMENT_CLOUD") // HEBERGEMENT_CLOUD | PRESTATAIRE_PEDAGO | MARKETING | TELECOM | LOYER_BUREAU | JURIDIQUE_COMPTA | AUTRE
+  description        String
+  dateDepense        DateTime @default(now())
+  montantHtMillimes  Int      @default(0)
+  tauxTva            Float    @default(19)
+  montantTvaMillimes Int      @default(0)
+  timbreMillimes     Int      @default(0)
+  montantTtcMillimes Int      @default(0)
+  rsMontantMillimes  Int      @default(0)
+  statut             String   @default("PAYEE") // A_PAYER | PAYEE
+  modePaiement       String   @default("Virement bancaire")
+  reference          String   @default("")
+  createdAt          DateTime @default(now())
+
+  @@index([dateDepense])
+  @@index([categorie])
+}
+
+model SchoolDocument {
+  id        String   @id @default(cuid())
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  titre     String
+  categorie String   @default("CONVENTION") // CONVENTION | BON_COMMANDE | ATTESTATION_TVA | RIB | AUTRE
+  fileName  String
+  mimeType  String
+  dataUrl   String
+  sizeBytes Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([schoolId])
 }
 
 model InvoiceItem {
@@ -298,11 +363,29 @@ model FormationModule {
   progressionPct    Int      @default(0)
   coursCrees        Int      @default(0)
   exercicesCrees    Int      @default(0)
+  redacteur         String   @default("")
   notes             String   @default("")
   updatedAt         DateTime @updatedAt
+  chapters          FormationChapter[]
 
   @@index([niveau, matiere])
   @@index([mvpPrioritaire, statut])
+}
+
+model FormationChapter {
+  id          String          @id @default(cuid())
+  formationId String
+  formation   FormationModule @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  ordre       Int             @default(1)
+  titre       String
+  nbCours     Int             @default(1)
+  nbExercices Int             @default(10)
+  auteur      String          @default("")
+  statut      String          @default("A_REDIGER") // A_REDIGER | EN_COURS | INTERACTIF | VALIDE
+  notes       String          @default("")
+  updatedAt   DateTime        @updatedAt
+
+  @@index([formationId])
 }
 
 model ProjectTask {
@@ -317,11 +400,15 @@ model ProjectTask {
   progressionPct Int       @default(0)
   echeance       DateTime?
   debloqueVague  String    @default("")
+  assignee       String    @default("")
+  schoolId       String?
+  school         School?   @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
   @@index([axe, statut])
   @@index([milestone, priorite])
+  @@index([schoolId])
 }
 
 model CatalogPackage {

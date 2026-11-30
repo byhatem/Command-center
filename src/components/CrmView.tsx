@@ -19,6 +19,10 @@ import {
   Users,
   Rocket,
   Trash2,
+  Inbox,
+  Upload,
+  Paperclip,
+  Clock,
 } from "lucide-react";
 import { FUNNEL_STAGES, GOVERNORATES, formatTndClient } from "@/lib/constants";
 
@@ -52,9 +56,23 @@ export interface SchoolItem {
   montantEstimeMillimes: number;
   probabilite: number;
   prochainRappel: string | null;
+  assignedTo?: string;
 }
 
 interface SchoolDetail extends SchoolItem {
+  contratDebut?: string | null;
+  contratFin?: string | null;
+  renouvellementAuto?: boolean;
+  documents?: Array<{
+    id: string;
+    titre: string;
+    categorie: string;
+    fileName: string;
+    mimeType: string;
+    dataUrl: string;
+    sizeBytes: number;
+    createdAt: string;
+  }>;
   contacts?: Array<{
     id: string;
     nomComplet: string;
@@ -117,7 +135,7 @@ export default function CrmView({
   onBookAppointmentForSchool: (school: SchoolItem) => void;
   initialSelectedId?: string | null;
 }) {
-  const [subView, setSubView] = useState<"list" | "kanban" | "map">("list");
+  const [subView, setSubView] = useState<"list" | "kanban" | "map" | "inbox">("list");
   const [q, setQ] = useState("");
   const [vague, setVague] = useState("");
   const [gov, setGov] = useState("");
@@ -128,6 +146,28 @@ export default function CrmView({
   const [items, setItems] = useState<SchoolItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  // Bulk selection & actions
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkVague, setBulkVague] = useState("");
+  const [bulkStage, setBulkStage] = useState("");
+  const [bulkAssignee, setBulkAssignee] = useState("");
+
+  // Commercial Inbox (due reminders & stale deals)
+  const [inboxData, setInboxData] = useState<{
+    dueSchools: Array<{ id: string; nom: string; gouvernorat: string; vague: string; stage: string; telephone: string; prochainRappel: string; montantEstimeMillimes: number }>;
+    pendingActivities: Array<{ id: string; type: string; titre: string; dateRappel: string; school: { id: string; nom: string; gouvernorat: string; telephone: string } }>;
+    staleDeals: Array<{ id: string; nom: string; gouvernorat: string; vague: string; stage: string; montantEstimeMillimes: number; updatedAt: string }>;
+  }>({ dueSchools: [], pendingActivities: [], staleDeals: [] });
+
+  // CSV Import Modal
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [csvRows, setCsvRows] = useState<Array<Record<string, string>>>([]);
+  const [importingCsv, setImportingCsv] = useState(false);
+
+  // School Document Attachment Upload
+  const [docTitre, setDocTitre] = useState("");
+  const [docCat, setDocCat] = useState<"CONVENTION" | "BON_COMMANDE" | "ATTESTATION_TVA" | "RIB" | "AUTRE">("CONVENTION");
 
   const [selected, setSelected] = useState<SchoolDetail | null>(null);
   const [saving, setSaving] = useState(false);
@@ -315,6 +355,130 @@ export default function CrmView({
     if (res.ok) showToast(`Étape mise à jour → ${stInfo?.label}`);
   }
 
+  const fetchInbox = useCallback(async () => {
+    const res = await fetch("/api/schools/inbox");
+    if (res.ok) setInboxData(await res.json());
+  }, []);
+
+  useEffect(() => {
+    fetchInbox();
+  }, [fetchInbox]);
+
+  async function applyBulkAction() {
+    if (selectedIds.length === 0) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body: any = { ids: selectedIds };
+    if (bulkVague) body.vague = bulkVague;
+    if (bulkStage) body.stage = bulkStage;
+    if (bulkAssignee.trim()) body.assignedTo = bulkAssignee.trim();
+    const res = await fetch("/api/schools/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) {
+      const d = await res.json();
+      setSelectedIds([]);
+      setBulkVague("");
+      setBulkStage("");
+      setBulkAssignee("");
+      showToast(`${d.count} école(s) mise(s) à jour en lot !`);
+      fetchSchools();
+    }
+  }
+
+  function parseCsvFile(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "").replace(/^\uFEFF/, "");
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return;
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const headers = lines[0].split(sep).map((h) => h.replace(/^"|"$/g, "").trim().toLowerCase());
+      const parsed: Array<Record<string, string>> = [];
+      for (const line of lines.slice(1)) {
+        const cols = line.split(sep).map((c) => c.replace(/^"|"$/g, "").trim());
+        const obj: Record<string, string> = {};
+        headers.forEach((h, i) => {
+          obj[h] = cols[i] || "";
+        });
+        if (obj.nom || obj.name || obj.ecole) {
+          parsed.push({
+            id: obj.id || "",
+            nom: obj.nom || obj.name || obj.ecole || "",
+            gouvernorat: obj.gouvernorat || obj.gov || "",
+            delegation: obj.delegation || obj.ville || "",
+            directeurFondateur: obj.directeur || obj.directeurfondateur || "",
+            telephone: obj.telephone || obj.tel || obj.phone || "",
+            email: obj.email || obj.mail || "",
+            matriculeFiscalClient: obj.mf || obj.matriculefiscal || obj.matricule_fiscal || "",
+            vague: obj.vague || "",
+          });
+        }
+      }
+      setCsvRows(parsed);
+    };
+    reader.readAsText(file);
+  }
+
+  async function runCsvImport() {
+    if (!csvRows.length) return;
+    setImportingCsv(true);
+    const payload = csvRows.map((r) => ({
+      id: r.id || undefined,
+      nom: r.nom,
+      gouvernorat: r.gouvernorat || undefined,
+      delegation: r.delegation || undefined,
+      directeurFondateur: r.directeurFondateur || undefined,
+      telephone: r.telephone || undefined,
+      email: r.email || undefined,
+      matriculeFiscalClient: r.matriculeFiscalClient || undefined,
+      vague: ["V1", "V2", "V3"].includes(r.vague) ? r.vague : undefined,
+    }));
+    const res = await fetch("/api/schools/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rows: payload }),
+    });
+    setImportingCsv(false);
+    if (res.ok) {
+      const d = await res.json();
+      setShowCsvImport(false);
+      setCsvRows([]);
+      showToast(`Import CSV terminé : ${d.updated} enrichie(s), ${d.created} créée(s) !`);
+      fetchSchools();
+    }
+  }
+
+  async function uploadSchoolDoc(file: File) {
+    if (!selected) return;
+    if (file.size > 2_000_000) {
+      showToast("Fichier trop volumineux (max 2 Mo)");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const res = await fetch(`/api/schools/${selected.id}/documents`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titre: docTitre.trim() || file.name,
+          categorie: docCat,
+          fileName: file.name,
+          mimeType: file.type || "application/octet-stream",
+          dataUrl: String(reader.result || ""),
+          sizeBytes: file.size,
+        }),
+      });
+      if (res.ok) {
+        setDocTitre("");
+        openDetail(selected.id);
+        showToast("Pièce jointe ajoutée à la fiche !");
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function saveSelected() {
     if (!selected) return;
     setSaving(true);
@@ -336,12 +500,14 @@ export default function CrmView({
         prioriteProspection: selected.prioriteProspection,
         commentaires: selected.commentaires,
         prochainRappel: selected.prochainRappel,
+        assignedTo: selected.assignedTo || "",
       }),
     });
     setSaving(false);
     if (res.ok) {
       showToast("Fiche établissement enregistrée !");
       fetchSchools();
+      fetchInbox();
     }
   }
 
@@ -404,10 +570,16 @@ export default function CrmView({
 
           <div className="flex flex-wrap items-center gap-2">
             <button
+              onClick={() => setShowCsvImport(true)}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <Upload className="w-3.5 h-3.5" /> Importer CSV
+            </button>
+            <button
               onClick={exportFilteredCsv}
               className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1"
             >
-              <Download className="w-3.5 h-3.5" /> CSV
+              <Download className="w-3.5 h-3.5" /> Exporter
             </button>
             <button
               onClick={() => setShowNewSchool(true)}
@@ -418,12 +590,20 @@ export default function CrmView({
             <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950">
               {[
                 { id: "list", label: "Liste", Icon: List },
-                { id: "kanban", label: "Tunnel Kanban", Icon: Kanban },
-                { id: "map", label: "Carte Tunisie", Icon: MapPin },
+                { id: "kanban", label: "Kanban", Icon: Kanban },
+                { id: "map", label: "Carte", Icon: MapPin },
+                {
+                  id: "inbox",
+                  label: `Inbox (${inboxData.dueSchools.length + inboxData.pendingActivities.length})`,
+                  Icon: Inbox,
+                },
               ].map(({ id, label, Icon }) => (
                 <button
                   key={id}
-                  onClick={() => setSubView(id as "list" | "kanban" | "map")}
+                  onClick={() => {
+                    setSubView(id as "list" | "kanban" | "map" | "inbox");
+                    if (id === "inbox") fetchInbox();
+                  }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
                     subView === id
                       ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm"
@@ -498,6 +678,51 @@ export default function CrmView({
       {/* 1. LIST VIEW */}
       {subView === "list" && (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          {selectedIds.length > 0 && (
+            <div className="px-4 py-2.5 bg-blue-600 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold">{selectedIds.length} école(s) sélectionnée(s)</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={bulkVague}
+                  onChange={(e) => setBulkVague(e.target.value)}
+                  className="px-2 py-1 rounded-lg bg-white/15 border border-white/25 text-white text-xs"
+                >
+                  <option value="" className="text-slate-900">Vague...</option>
+                  <option value="V1" className="text-slate-900">Vague 1</option>
+                  <option value="V2" className="text-slate-900">Vague 2</option>
+                  <option value="V3" className="text-slate-900">Vague 3</option>
+                </select>
+                <select
+                  value={bulkStage}
+                  onChange={(e) => setBulkStage(e.target.value)}
+                  className="px-2 py-1 rounded-lg bg-white/15 border border-white/25 text-white text-xs"
+                >
+                  <option value="" className="text-slate-900">Étape tunnel...</option>
+                  {FUNNEL_STAGES.map((st) => (
+                    <option key={st.id} value={st.id} className="text-slate-900">
+                      {st.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={bulkAssignee}
+                  onChange={(e) => setBulkAssignee(e.target.value)}
+                  placeholder="Assigner à (nom)"
+                  className="px-2 py-1 rounded-lg bg-white/15 border border-white/25 placeholder:text-blue-100 text-white text-xs w-36"
+                />
+                <button
+                  onClick={applyBulkAction}
+                  className="px-3 py-1 rounded-lg bg-white text-blue-700 font-bold hover:bg-blue-50"
+                >
+                  Appliquer au lot
+                </button>
+                <button onClick={() => setSelectedIds([])} className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20">
+                  Annuler
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
             <span>
               <strong>{total}</strong> établissement(s) trouvé(s)
@@ -527,6 +752,15 @@ export default function CrmView({
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
                 <tr>
+                  <th className="py-2.5 px-3 w-8">
+                    <input
+                      type="checkbox"
+                      checked={items.length > 0 && items.every((i) => selectedIds.includes(i.id))}
+                      onChange={(e) =>
+                        setSelectedIds(e.target.checked ? items.map((i) => i.id) : [])
+                      }
+                    />
+                  </th>
                   <th className="py-2.5 px-3">ID / Vague</th>
                   <th className="py-2.5 px-3">Établissement (FR / AR)</th>
                   <th className="py-2.5 px-3">Gouvernorat</th>
@@ -539,7 +773,7 @@ export default function CrmView({
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={8} className="py-8 text-center text-slate-400">
                       Chargement des prospects...
                     </td>
                   </tr>
@@ -550,6 +784,17 @@ export default function CrmView({
                       onClick={() => openDetail(s.id)}
                       className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition"
                     >
+                      <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(s.id)}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked ? [...prev, s.id] : prev.filter((id) => id !== s.id)
+                            )
+                          }
+                        />
+                      </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <div className="font-mono text-[11px] text-slate-400">{s.id}</div>
                         <span
@@ -898,6 +1143,24 @@ export default function CrmView({
                   className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                 />
               </div>
+              <div>
+                <label className="text-slate-500 block mb-1">Prochain rappel commercial</label>
+                <input
+                  type="date"
+                  value={selected.prochainRappel ? new Date(selected.prochainRappel).toISOString().slice(0, 10) : ""}
+                  onChange={(e) => setSelected({ ...selected, prochainRappel: e.target.value || null })}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label className="text-slate-500 block mb-1">Commercial assigné</label>
+                <input
+                  placeholder="ex: Hatem / Commercial V1"
+                  value={selected.assignedTo || ""}
+                  onChange={(e) => setSelected({ ...selected, assignedTo: e.target.value })}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+              </div>
             </div>
 
             {/* Editable School Info */}
@@ -1068,6 +1331,87 @@ export default function CrmView({
               </div>
             )}
 
+            {/* School Attachments & Documents */}
+            <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+              <h3 className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <Paperclip className="w-3.5 h-3.5 text-indigo-500" /> Pièces jointes &amp; Contrats ({selected.documents?.length || 0})
+              </h3>
+              {selected.documents && selected.documents.length > 0 && (
+                <div className="space-y-1.5">
+                  {selected.documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold truncate">
+                          {doc.titre}{" "}
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600">
+                            {doc.categorie}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {doc.fileName} · {Math.round(doc.sizeBytes / 1024)} Ko
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <a
+                          href={doc.dataUrl}
+                          download={doc.fileName}
+                          className="px-2 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white font-semibold"
+                        >
+                          Télécharger
+                        </a>
+                        <button
+                          onClick={async () => {
+                            await fetch(`/api/schools/${selected.id}/documents?docId=${doc.id}`, { method: "DELETE" });
+                            openDetail(selected.id);
+                          }}
+                          className="text-slate-400 hover:text-rose-500"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  placeholder="Titre (ex: Convention signée 2026)"
+                  value={docTitre}
+                  onChange={(e) => setDocTitre(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
+                />
+                <select
+                  value={docCat}
+                  onChange={(e) =>
+                    setDocCat(e.target.value as "CONVENTION" | "BON_COMMANDE" | "ATTESTATION_TVA" | "RIB" | "AUTRE")
+                  }
+                  className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
+                >
+                  <option value="CONVENTION">Convention signée</option>
+                  <option value="BON_COMMANDE">Bon de Commande</option>
+                  <option value="ATTESTATION_TVA">Attestation TVA</option>
+                  <option value="RIB">RIB / Coordonnées</option>
+                  <option value="AUTRE">Autre pièce</option>
+                </select>
+                <label className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-center cursor-pointer inline-flex items-center justify-center gap-1">
+                  <Upload className="w-3.5 h-3.5" /> Joindre fichier (≤2 Mo)
+                  <input
+                    type="file"
+                    accept=".pdf,image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) uploadSchoolDoc(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+
             {/* Log Activity & Reminders */}
             <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -1133,6 +1477,151 @@ export default function CrmView({
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. COMMERCIAL FOLLOW-UP INBOX VIEW */}
+      {subView === "inbox" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 className="font-bold text-sm flex items-center gap-1.5 text-rose-600">
+              <Clock className="w-4 h-4" /> Rappels Écoles Échus / Aujourd&apos;hui ({inboxData.dueSchools.length})
+            </h3>
+            {inboxData.dueSchools.length === 0 ? (
+              <p className="text-slate-500">Aucun rappel école en retard. Définissez un « Prochain rappel » sur une fiche école pour qu&apos;elle apparaisse ici.</p>
+            ) : (
+              inboxData.dueSchools.map((s) => (
+                <div
+                  key={s.id}
+                  onClick={() => openDetail(s.id)}
+                  className="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900 cursor-pointer hover:border-rose-500 space-y-1"
+                >
+                  <div className="font-bold flex justify-between gap-2">
+                    <span className="truncate">{s.nom}</span>
+                    <span className="font-mono text-[10px] text-rose-600">
+                      {new Date(s.prochainRappel).toLocaleDateString("fr-TN")}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {s.gouvernorat} · {s.stage} · {formatTndClient(s.montantEstimeMillimes)}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 className="font-bold text-sm flex items-center gap-1.5 text-blue-600">
+              <Inbox className="w-4 h-4" /> Tâches &amp; Relances d&apos;Activités ({inboxData.pendingActivities.length})
+            </h3>
+            {inboxData.pendingActivities.length === 0 ? (
+              <p className="text-slate-500">Aucune tâche commerciale en attente.</p>
+            ) : (
+              inboxData.pendingActivities.map((a) => (
+                <div key={a.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <button onClick={() => openDetail(a.school.id)} className="font-bold text-left hover:text-blue-600">
+                      [{a.type}] {a.titre}
+                    </button>
+                    <button
+                      onClick={async () => {
+                        await fetch("/api/schools/inbox", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ activityId: a.id, terminee: true }),
+                        });
+                        fetchInbox();
+                        showToast("Relance marquée terminée !");
+                      }}
+                      className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shrink-0"
+                    >
+                      Fait
+                    </button>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {a.school.nom} · {new Date(a.dateRappel).toLocaleDateString("fr-TN")}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 className="font-bold text-sm flex items-center gap-1.5 text-amber-600">
+              <Clock className="w-4 h-4" /> Deals Inactifs &gt; 5 jours ({inboxData.staleDeals.length})
+            </h3>
+            {inboxData.staleDeals.length === 0 ? (
+              <p className="text-slate-500">Aucun deal stagnant dans le tunnel.</p>
+            ) : (
+              inboxData.staleDeals.map((s) => (
+                <div
+                  key={s.id}
+                  onClick={() => openDetail(s.id)}
+                  className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 cursor-pointer hover:border-amber-500 space-y-1"
+                >
+                  <div className="font-bold truncate">{s.nom}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {s.stage} · {s.gouvernorat} · MAJ {new Date(s.updatedAt).toLocaleDateString("fr-TN")}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CSV IMPORT MODAL */}
+      {showCsvImport && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl p-6 space-y-4 text-xs shadow-2xl">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h2 className="text-base font-bold">Importer / Enrichir Écoles via CSV</h2>
+              <button onClick={() => setShowCsvImport(false)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-slate-500">
+              Colonnes reconnues (séparateur <code>;</code> ou <code>,</code>) :{" "}
+              <code>id, nom, gouvernorat, delegation, directeur, telephone, email, mf, vague</code>. Les écoles existantes (par ID ou nom) sont enrichies sans doublon.
+            </p>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) parseCsvFile(f);
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700"
+            />
+            {csvRows.length > 0 && (
+              <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-950 font-bold">
+                  Aperçu : {csvRows.length} ligne(s) prête(s) à importer
+                </div>
+                {csvRows.slice(0, 8).map((r, i) => (
+                  <div key={i} className="px-3 py-1.5 flex justify-between gap-2">
+                    <span className="font-semibold truncate">{r.id ? `${r.id} · ` : ""}{r.nom}</span>
+                    <span className="text-slate-500 font-mono truncate">{r.telephone || r.email || r.gouvernorat}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowCsvImport(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700"
+              >
+                Annuler
+              </button>
+              <button
+                disabled={csvRows.length === 0 || importingCsv}
+                onClick={runCsvImport}
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold disabled:opacity-40"
+              >
+                {importingCsv ? "Importation..." : `Importer ${csvRows.length} ligne(s)`}
+              </button>
             </div>
           </div>
         </div>

@@ -25,6 +25,7 @@ interface PreviewProps {
   type: "DEVIS" | "BC" | "FACTURE" | "AVOIR";
   statut?: string;
   dateEmission?: string;
+  dateEcheance?: string | null;
   sourceNumero?: string | null;
   clientNom: string;
   clientMf: string;
@@ -33,7 +34,8 @@ interface PreviewProps {
   exonerationTva: boolean;
   attestationSuspensionNum?: string;
   attestationSuspensionDate?: string;
-  timbreFiscalMillimes: number;
+  applyTimbre?: boolean;
+  timbreFiscalMillimes?: number;
   rsTaux: number;
   rsSeuilMillimes?: number;
   modePaiement: string;
@@ -47,8 +49,8 @@ export default function InvoicePreviewA4(props: PreviewProps) {
     type: props.type,
     items: props.items,
     exonerationTva: props.exonerationTva,
-    applyTimbre: props.type === "FACTURE",
-    timbreFiscalMillimes: props.timbreFiscalMillimes,
+    applyTimbre: props.applyTimbre ?? props.type === "FACTURE",
+    timbreFiscalMillimes: props.timbreFiscalMillimes ?? 1000,
     rsTaux: props.rsTaux,
     rsSeuilMillimes: props.rsSeuilMillimes ?? 1_000_000,
   });
@@ -108,6 +110,11 @@ export default function InvoicePreviewA4(props: PreviewProps) {
             <div className="text-[10px] text-slate-500">
               Date : {dt.toLocaleDateString("fr-FR")}
             </div>
+            {props.dateEcheance && (
+              <div className="text-[10px] text-slate-500">
+                Échéance : {new Date(props.dateEcheance).toLocaleDateString("fr-FR")}
+              </div>
+            )}
             {props.statut && (
               <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold text-[9px]">
                 {props.statut}

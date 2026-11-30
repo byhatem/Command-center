@@ -436,3 +436,152 @@ export async function generateTunisianInvoicePdf(
 
   return pdf.save();
 }
+
+export interface PdfReceiptData {
+  recuNumero: string;
+  montantMillimes: number;
+  datePaiement: Date;
+  dateEncaissement?: Date | null;
+  modePaiement: string;
+  banque: string;
+  reference: string;
+  statut: string;
+  notes: string;
+  invoiceNumero: string;
+  clientNom: string;
+  clientMf: string;
+  clientAdresse: string;
+  invoiceNetAPayerMillimes: number;
+  invoiceRsMillimes: number;
+  totalEncaisseMillimes: number;
+}
+
+export async function generatePaymentReceiptPdf(
+  receipt: PdfReceiptData,
+  company: PdfCompanyData
+): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([595.28, 420.94]); // A5 landscape official receipt
+  const { width, height } = page.getSize();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+
+  const navy = rgb(0.06, 0.1, 0.22);
+  const emerald = rgb(0.02, 0.59, 0.41);
+  const slate = rgb(0.35, 0.42, 0.52);
+  const dark = rgb(0.08, 0.12, 0.18);
+  const border = rgb(0.84, 0.87, 0.92);
+  const lightBg = rgb(0.95, 0.98, 0.97);
+
+  page.drawRectangle({ x: 0, y: height - 10, width, height: 10, color: emerald });
+
+  let textStartX = 36;
+  if (company.logoDataUrl && company.logoDataUrl.startsWith("data:image/")) {
+    try {
+      const base64 = company.logoDataUrl.split(",")[1];
+      const bytes = Uint8Array.from(Buffer.from(base64, "base64"));
+      const img = company.logoDataUrl.includes("image/png")
+        ? await pdf.embedPng(bytes)
+        : await pdf.embedJpg(bytes);
+      const scale = Math.min(38 / img.width, 38 / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      page.drawImage(img, { x: 36, y: height - 26 - h, width: w, height: h });
+      textStartX = 36 + w + 10;
+    } catch {
+      // ignore invalid logo
+    }
+  }
+
+  page.drawText(safePdfText(company.raisonSociale), { x: textStartX, y: height - 38, size: 13, font: bold, color: navy });
+  page.drawText(safePdfText(`MF : ${company.matriculeFiscal}  |  RNE : ${company.rne}`), {
+    x: textStartX,
+    y: height - 51,
+    size: 8,
+    font,
+    color: slate,
+  });
+  page.drawText(safePdfText(`${company.adresse}  |  ${company.telephone}`), {
+    x: textStartX,
+    y: height - 62,
+    size: 8,
+    font,
+    color: slate,
+  });
+
+  // Top-right badge
+  page.drawRectangle({
+    x: width - 210,
+    y: height - 74,
+    width: 174,
+    height: 52,
+    color: lightBg,
+    borderColor: emerald,
+    borderWidth: 1,
+  });
+  page.drawText("RECU DE PAIEMENT", { x: width - 198, y: height - 38, size: 11, font: bold, color: emerald });
+  page.drawText(safePdfText(`N° ${receipt.recuNumero}`), { x: width - 198, y: height - 53, size: 9.5, font: bold, color: navy });
+  page.drawText(safePdfText(`Date : ${fmtDate(receipt.datePaiement)}`), { x: width - 198, y: height - 66, size: 8, font, color: slate });
+
+  // Client & Invoice box
+  const boxY = height - 152;
+  page.drawRectangle({ x: 36, y: boxY, width: width - 72, height: 64, color: rgb(0.97, 0.98, 1), borderColor: border, borderWidth: 0.8 });
+  page.drawText("RECU DE :", { x: 48, y: boxY + 48, size: 7.5, font: bold, color: slate });
+  page.drawText(safePdfText(receipt.clientNom), { x: 48, y: boxY + 34, size: 11, font: bold, color: dark });
+  page.drawText(safePdfText(`MF Client : ${receipt.clientMf || "Non renseigne"}`), { x: 48, y: boxY + 20, size: 8.5, font, color: slate });
+  page.drawText(safePdfText(receipt.clientAdresse || ""), { x: 48, y: boxY + 8, size: 8, font, color: slate });
+
+  page.drawText("REFERENCE FACTURE :", { x: width - 220, y: boxY + 48, size: 7.5, font: bold, color: slate });
+  page.drawText(safePdfText(receipt.invoiceNumero), { x: width - 220, y: boxY + 34, size: 11, font: bold, color: navy });
+  page.drawText(safePdfText(`Mode : ${receipt.modePaiement}`), { x: width - 220, y: boxY + 20, size: 8.5, font, color: dark });
+  page.drawText(
+    safePdfText(
+      `Ref/Cheque : ${receipt.reference || "-"} ${receipt.banque ? `(${receipt.banque})` : ""}`
+    ),
+    { x: width - 220, y: boxY + 8, size: 8, font, color: slate }
+  );
+
+  // Payment Amount Highlight
+  const amtY = boxY - 68;
+  page.drawRectangle({ x: 36, y: amtY, width: width - 72, height: 54, color: lightBg, borderColor: emerald, borderWidth: 1 });
+  page.drawText("MONTANT RECU :", { x: 48, y: amtY + 37, size: 8, font: bold, color: emerald });
+  page.drawText(safePdfText(formatTnd(receipt.montantMillimes)), { x: 48, y: amtY + 18, size: 16, font: bold, color: navy });
+  page.drawText(safePdfText(`En toutes lettres : ${tndToWords(receipt.montantMillimes)}`), {
+    x: 48,
+    y: amtY + 5,
+    size: 8,
+    font,
+    color: dark,
+  });
+
+  const statutLabel =
+    receipt.statut === "ENCAISSE"
+      ? "ENCAISSE"
+      : receipt.statut === "EN_ATTENTE"
+      ? `ECHEANCE : ${fmtDate(receipt.dateEncaissement)}`
+      : "IMPAYE";
+  page.drawText(safePdfText(statutLabel), { x: width - 190, y: amtY + 24, size: 10, font: bold, color: emerald });
+
+  // Balance Recap
+  const netDu = Math.max(0, receipt.invoiceNetAPayerMillimes - receipt.invoiceRsMillimes);
+  const reste = Math.max(0, netDu - receipt.totalEncaisseMillimes);
+  const recY = amtY - 64;
+  page.drawText(safePdfText(`Net a payer Facture (apres RS) : ${formatTnd(netDu)}`), { x: 48, y: recY + 42, size: 8.5, font, color: dark });
+  page.drawText(safePdfText(`Cumul deja encaisse : ${formatTnd(receipt.totalEncaisseMillimes)}`), { x: 48, y: recY + 28, size: 8.5, font: bold, color: emerald });
+  page.drawText(safePdfText(`Solde restant a payer : ${formatTnd(reste)}`), { x: 48, y: recY + 14, size: 9, font: bold, color: navy });
+  if (receipt.notes) {
+    page.drawText(safePdfText(`Note : ${receipt.notes}`), { x: 48, y: recY, size: 8, font, color: slate });
+  }
+
+  page.drawText("Cachet & Signature EDUGO", { x: width - 170, y: recY + 34, size: 8.5, font: bold, color: slate });
+  page.drawLine({ start: { x: 36, y: 34 }, end: { x: width - 36, y: 34 }, thickness: 0.6, color: border });
+  page.drawText(safePdfText(`${company.raisonSociale} - Recu genere par EDUGO Command Center`), {
+    x: 36,
+    y: 20,
+    size: 7.5,
+    font,
+    color: slate,
+  });
+
+  return pdf.save();
+}

@@ -88,3 +88,23 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Erreur mise à jour CMS" }, { status: 500 });
   }
 }
+
+export async function DELETE(req: Request) {
+  try {
+    const user = await requireUser(["COMMERCIAL", "PEDAGOGIE"]);
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "ID requis" }, { status: 400 });
+    await prisma.cmsAsset.delete({ where: { id } });
+    await logAudit({
+      userId: user.id,
+      userEmail: user.email,
+      action: "CMS_DELETED",
+      entityType: "CmsAsset",
+      entityId: id,
+    });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Erreur suppression CMS" }, { status: 500 });
+  }
+}

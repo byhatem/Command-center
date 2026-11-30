@@ -13,6 +13,9 @@ const createTaskSchema = z.object({
   statut: z.enum(["BACKLOG", "A_FAIRE", "EN_COURS", "EN_TEST", "FAIT"]).default("A_FAIRE"),
   progressionPct: z.number().int().min(0).max(100).default(0),
   debloqueVague: z.string().default("V1"),
+  assignee: z.string().default(""),
+  echeance: z.string().nullable().optional(),
+  schoolId: z.string().nullable().optional(),
 });
 
 export async function GET(req: Request) {
@@ -28,7 +31,8 @@ export async function GET(req: Request) {
 
     const items = await prisma.projectTask.findMany({
       where,
-      orderBy: [{ priorite: "asc" }, { milestone: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ priorite: "asc" }, { milestone: "asc" }, { echeance: "asc" }, { createdAt: "asc" }],
+      include: { school: { select: { id: true, nom: true, gouvernorat: true } } },
     });
     return NextResponse.json({ items });
   } catch {
@@ -43,7 +47,24 @@ export async function POST(req: Request) {
     const parsed = createTaskSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Tâche invalide" }, { status: 400 });
 
-    const created = await prisma.projectTask.create({ data: parsed.data });
+    const d = parsed.data;
+    const created = await prisma.projectTask.create({
+      data: {
+        axe: d.axe,
+        epic: d.epic,
+        milestone: d.milestone,
+        titre: d.titre,
+        description: d.description,
+        priorite: d.priorite,
+        statut: d.statut,
+        progressionPct: d.progressionPct,
+        debloqueVague: d.debloqueVague,
+        assignee: d.assignee,
+        echeance: d.echeance ? new Date(d.echeance) : null,
+        schoolId: d.schoolId || null,
+      },
+      include: { school: { select: { id: true, nom: true, gouvernorat: true } } },
+    });
     await logAudit({
       userId: user.id,
       userEmail: user.email,
@@ -66,14 +87,28 @@ export async function PATCH(req: Request) {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const data: any = {};
-    for (const k of ["statut", "priorite", "progressionPct", "milestone", "axe", "titre", "description", "epic"]) {
+    for (const k of [
+      "statut",
+      "priorite",
+      "progressionPct",
+      "milestone",
+      "axe",
+      "titre",
+      "description",
+      "epic",
+      "assignee",
+      "debloqueVague",
+    ]) {
       if (body[k] !== undefined) data[k] = body[k];
     }
+    if (body.echeance !== undefined) data.echeance = body.echeance ? new Date(body.echeance) : null;
+    if (body.schoolId !== undefined) data.schoolId = body.schoolId || null;
     if (data.statut === "FAIT" && data.progressionPct === undefined) data.progressionPct = 100;
 
     const updated = await prisma.projectTask.update({
       where: { id: String(body.id) },
       data,
+      include: { school: { select: { id: true, nom: true, gouvernorat: true } } },
     });
     await logAudit({
       userId: user.id,

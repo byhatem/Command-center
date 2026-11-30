@@ -41,6 +41,10 @@ const updateSchoolSchema = z.object({
   prioriteProspection: z.enum(["Haute", "Moyenne", "Secondaire"]).optional(),
   commentaires: z.string().optional(),
   motifPerte: z.string().nullable().optional(),
+  assignedTo: z.string().optional(),
+  contratDebut: z.string().nullable().optional(),
+  contratFin: z.string().nullable().optional(),
+  renouvellementAuto: z.boolean().optional(),
 });
 
 export async function GET(
@@ -57,6 +61,7 @@ export async function GET(
         activities: { orderBy: { createdAt: "desc" } },
         appointments: { orderBy: { dateDebut: "asc" } },
         onboardingSteps: { orderBy: { ordre: "asc" } },
+        documents: { orderBy: { createdAt: "desc" } },
         invoices: { orderBy: { dateEmission: "desc" } },
       },
     });
@@ -88,6 +93,12 @@ export async function PATCH(
     }
     if (d.prochainRappel !== undefined) {
       updateData.prochainRappel = d.prochainRappel ? new Date(d.prochainRappel) : null;
+    }
+    if (d.contratDebut !== undefined) {
+      updateData.contratDebut = d.contratDebut ? new Date(d.contratDebut) : null;
+    }
+    if (d.contratFin !== undefined) {
+      updateData.contratFin = d.contratFin ? new Date(d.contratFin) : null;
     }
 
     const updated = await prisma.school.update({

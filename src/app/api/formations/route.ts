@@ -10,6 +10,7 @@ const updateFormationSchema = z.object({
   mvpPrioritaire: z.boolean().optional(),
   coursCrees: z.number().int().min(0).optional(),
   exercicesCrees: z.number().int().min(0).optional(),
+  redacteur: z.string().optional(),
   notes: z.string().optional(),
 });
 
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
     const items = await prisma.formationModule.findMany({
       where,
       orderBy: [{ mvpPrioritaire: "desc" }, { niveau: "asc" }, { matiere: "asc" }],
+      include: { _count: { select: { chapters: true } } },
     });
     return NextResponse.json({ items });
   } catch {

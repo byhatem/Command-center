@@ -14,6 +14,8 @@ import {
   Sun,
   Moon,
   Search,
+  Bell,
+  AlertTriangle,
 } from "lucide-react";
 import CockpitView from "./CockpitView";
 import CrmView, { type SchoolItem } from "./CrmView";
@@ -43,10 +45,41 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
   const [prefillApptSchool, setPrefillApptSchool] = useState<SchoolItem | null>(null);
   const [crmSelectedId, setCrmSelectedId] = useState<string | null>(null);
 
-  // Cmd+K Quick Search Palette
+  // Cmd+K Global Multi-Entity Search Palette
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQ, setCmdQ] = useState("");
-  const [cmdResults, setCmdResults] = useState<SchoolItem[]>([]);
+  const [cmdResults, setCmdResults] = useState<{
+    schools: Array<{ id: string; nom: string; gouvernorat: string; delegation: string; vague: string }>;
+    invoices: Array<{ id: string; numero: string; type: string; statut: string; clientNom: string; netAPayerMillimes: number }>;
+    appointments: Array<{ id: string; titre: string; dateDebut: string; school: { nom: string } }>;
+    tasks: Array<{ id: string; titre: string; epic: string; priorite: string; statut: string }>;
+  }>({ schools: [], invoices: [], appointments: [], tasks: [] });
+
+  // Live Notification Center
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState<
+    Array<{
+      id: string;
+      level: "danger" | "warning" | "info";
+      category: string;
+      title: string;
+      detail: string;
+      targetTab: "billing" | "crm" | "agenda" | "project";
+      entityId?: string;
+    }>
+  >([]);
+
+  async function loadNotifications() {
+    const res = await fetch("/api/notifications");
+    if (res.ok) {
+      const d = await res.json();
+      setNotifs(d.items || []);
+    }
+  }
+
+  useEffect(() => {
+    loadNotifications();
+  }, [activeTab]);
 
   useEffect(() => {
     const saved = localStorage.getItem("edugo-theme");
@@ -59,7 +92,10 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
         e.preventDefault();
         setCmdOpen((o) => !o);
       }
-      if (e.key === "Escape") setCmdOpen(false);
+      if (e.key === "Escape") {
+        setCmdOpen(false);
+        setNotifOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -67,14 +103,13 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
 
   useEffect(() => {
     if (!cmdOpen || !cmdQ.trim()) {
-      setCmdResults([]);
+      setCmdResults({ schools: [], invoices: [], appointments: [], tasks: [] });
       return;
     }
     const t = setTimeout(async () => {
-      const res = await fetch(`/api/schools?q=${encodeURIComponent(cmdQ)}&limit=8`);
+      const res = await fetch(`/api/search?q=${encodeURIComponent(cmdQ)}`);
       if (res.ok) {
-        const d = await res.json();
-        setCmdResults(d.items || []);
+        setCmdResults(await res.json());
       }
     }, 140);
     return () => clearTimeout(t);
@@ -217,7 +252,68 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
             <h1 className="text-xl font-bold tracking-tight">{pageMeta.title}</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{pageMeta.sub}</p>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 relative">
+            <button
+              onClick={() => {
+                setNotifOpen((o) => !o);
+                loadNotifications();
+              }}
+              className="relative px-2.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 inline-flex items-center gap-1.5 font-sans font-semibold text-xs text-slate-700 dark:text-slate-200 transition"
+              title="Centre d'alertes & notifications"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>Alertes</span>
+              {notifs.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                  {notifs.length}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="absolute right-0 top-10 z-40 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden font-sans text-xs">
+                <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span className="font-bold">Centre de Notifications ({notifs.length})</span>
+                  <button onClick={() => setNotifOpen(false)} className="text-slate-400 hover:text-slate-600">
+                    Fermer
+                  </button>
+                </div>
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                  {notifs.length === 0 ? (
+                    <div className="p-5 text-center text-slate-500">
+                      Aucune alerte urgente. Tout est sous contrôle !
+                    </div>
+                  ) : (
+                    notifs.map((n) => (
+                      <button
+                        key={n.id}
+                        onClick={() => {
+                          if (n.targetTab === "crm" && n.entityId) setCrmSelectedId(n.entityId);
+                          setActiveTab(n.targetTab);
+                          setNotifOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-start gap-2.5"
+                      >
+                        <AlertTriangle
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            n.level === "danger"
+                              ? "text-rose-500"
+                              : n.level === "warning"
+                              ? "text-amber-500"
+                              : "text-blue-500"
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 dark:text-slate-100 truncate">{n.title}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{n.detail}</div>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
             <span className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               🇹🇳 TND · Millimes · Loi de Finances
             </span>
@@ -288,12 +384,12 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                 autoFocus
                 value={cmdQ}
                 onChange={(e) => setCmdQ(e.target.value)}
-                placeholder="Taper le nom d'une des 660 écoles (FR ou عربي) ou ville..."
+                placeholder="Rechercher école (660), facture (FAC/DEV), RDV ou tâche projet..."
                 className="flex-1 bg-transparent text-sm focus:outline-none"
               />
             </div>
-            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {cmdResults.map((s) => (
+            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              {cmdResults.schools.map((s) => (
                 <button
                   key={s.id}
                   onClick={() => {
@@ -304,9 +400,9 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                   className="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2"
                 >
                   <div>
-                    <div className="font-semibold">{s.nom}</div>
+                    <div className="font-semibold">🏫 {s.nom}</div>
                     <div className="text-[11px] text-slate-500">
-                      {s.gouvernorat} · {s.vague} · {s.directeurFondateur !== "Non communiqué" ? s.directeurFondateur : s.cycleSecondaire}
+                      {s.gouvernorat} · {s.delegation} · {s.vague}
                     </div>
                   </div>
                   <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
@@ -314,12 +410,76 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                   </span>
                 </button>
               ))}
-              {cmdQ && cmdResults.length === 0 && (
-                <div className="p-4 text-center text-slate-400">Aucun établissement trouvé.</div>
-              )}
+              {cmdResults.invoices.map((inv) => (
+                <button
+                  key={inv.id}
+                  onClick={() => {
+                    setActiveTab("billing");
+                    setCmdOpen(false);
+                  }}
+                  className="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-semibold">🧾 {inv.numero} — {inv.clientNom}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {inv.type} · {inv.statut} · {(inv.netAPayerMillimes / 1000).toFixed(3)} TND
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600">
+                    FACTURATION
+                  </span>
+                </button>
+              ))}
+              {cmdResults.appointments.map((ap) => (
+                <button
+                  key={ap.id}
+                  onClick={() => {
+                    setActiveTab("agenda");
+                    setCmdOpen(false);
+                  }}
+                  className="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-semibold">📅 {ap.titre}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {ap.school.nom} · {new Date(ap.dateDebut).toLocaleDateString("fr-FR")}
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-violet-500/10 text-violet-600">
+                    AGENDA
+                  </span>
+                </button>
+              ))}
+              {cmdResults.tasks.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => {
+                    setActiveTab("project");
+                    setCmdOpen(false);
+                  }}
+                  className="w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-semibold">⚙️ {t.titre}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {t.epic} · {t.priorite} · {t.statut}
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-600">
+                    PROJET
+                  </span>
+                </button>
+              ))}
+              {cmdQ &&
+                cmdResults.schools.length === 0 &&
+                cmdResults.invoices.length === 0 &&
+                cmdResults.appointments.length === 0 &&
+                cmdResults.tasks.length === 0 && (
+                  <div className="p-4 text-center text-slate-400">Aucun résultat trouvé.</div>
+                )}
               {!cmdQ && (
                 <div className="p-3 text-slate-400 text-[11px]">
-                  Astuce : essayez « AMED », « Bouebdelli », « Sfax », « PRONOTE » ou « المثالية »
+                  Recherche globale instantanée : essayez « Bouebdelli », « DEV-2026 », « Sfax » ou « D17 »
                 </div>
               )}
             </div>

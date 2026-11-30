@@ -19,6 +19,7 @@ const createInvoiceSchema = z.object({
   clientMf: z.string().default(""),
   clientAdresse: z.string().default(""),
   clientEmail: z.string().default(""),
+  dateEmission: z.string().nullable().optional(),
   dateEcheance: z.string().nullable().optional(),
   exonerationTva: z.boolean().default(false),
   attestationSuspensionNum: z.string().default(""),
@@ -64,15 +65,39 @@ export async function GET(req: Request) {
     if (type) where.type = type;
     if (statut) where.statut = statut;
 
-    const [items, settings] = await Promise.all([
+    const [items, settings, contracts] = await Promise.all([
       prisma.invoice.findMany({
         where,
         orderBy: { dateEmission: "desc" },
-        include: { items: { orderBy: { orderIndex: "asc" } } },
+        include: {
+          items: { orderBy: { orderIndex: "asc" } },
+          payments: { orderBy: { datePaiement: "desc" } },
+          school: { select: { id: true, nom: true, telephone: true, email: true } },
+        },
       }),
       prisma.companySettings.findUnique({ where: { id: "default" } }),
+      prisma.school.findMany({
+        where: { OR: [{ stage: "SIGNE" }, { contratFin: { not: null } }] },
+        orderBy: { contratFin: "asc" },
+        select: {
+          id: true,
+          nom: true,
+          gouvernorat: true,
+          stage: true,
+          offreCible: true,
+          nbElevesNum: true,
+          montantEstimeMillimes: true,
+          matriculeFiscalClient: true,
+          adresse: true,
+          email: true,
+          telephone: true,
+          contratDebut: true,
+          contratFin: true,
+          renouvellementAuto: true,
+        },
+      }),
     ]);
-    return NextResponse.json({ items, settings });
+    return NextResponse.json({ items, settings, contracts });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
     if (msg === "UNAUTHORIZED") return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
@@ -108,6 +133,11 @@ export async function POST(req: Request) {
       rsSeuilMillimes: settings?.rsSeuilMillimes ?? 1000000,
     });
 
+    const dateEmission = d.dateEmission ? new Date(d.dateEmission) : new Date();
+    const dateEcheance = d.dateEcheance
+      ? new Date(d.dateEcheance)
+      : new Date(dateEmission.getTime() + 30 * 86400 * 1000);
+
     const created = await prisma.invoice.create({
       data: {
         numero,
@@ -119,8 +149,8 @@ export async function POST(req: Request) {
         clientMf: d.clientMf,
         clientAdresse: d.clientAdresse,
         clientEmail: d.clientEmail,
-        dateEmission: new Date(),
-        dateEcheance: d.dateEcheance ? new Date(d.dateEcheance) : new Date(Date.now() + 30 * 86400 * 1000),
+        dateEmission,
+        dateEcheance,
         exonerationTva: d.exonerationTva,
         attestationSuspensionNum: d.attestationSuspensionNum,
         attestationSuspensionDate: d.attestationSuspensionDate,
@@ -146,7 +176,7 @@ export async function POST(req: Request) {
           })),
         },
       },
-      include: { items: true },
+      include: { items: true, payments: true },
     });
 
     await logAudit({
