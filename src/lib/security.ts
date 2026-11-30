@@ -149,7 +149,7 @@ export async function createSession(userId: string) {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, rawToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: Boolean(process.env.VERCEL || process.env.FORCE_SECURE_COOKIE === "true"),
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
