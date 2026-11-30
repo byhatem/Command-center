@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { logAudit, requireUser } from "@/lib/security";
+import { pushAppointmentToGoogleCalendar } from "@/lib/google-calendar";
 
 const createApptSchema = z.object({
   schoolId: z.string().min(2),
@@ -129,16 +130,25 @@ export async function POST(req: Request) {
       },
     });
 
+    // Automatic silent push to Google Calendar if OAuth is connected
+    const gcalRes = await pushAppointmentToGoogleCalendar({
+      summary: `EDUGO — ${school.nom} (${d.titre})`,
+      description: `Établissement : ${school.nom} (${school.id})\nContact : ${d.contactNom || school.directeurFondateur}\nTél : ${school.telephone}\nNotes : ${d.notes}`,
+      location: d.lieuOuLien || `${school.adresse}, ${school.gouvernorat}`,
+      start: dateDebut,
+      end: new Date(dateDebut.getTime() + d.dureeMin * 60_000),
+    });
+
     await logAudit({
       userId: user.id,
       userEmail: user.email,
       action: "APPOINTMENT_BOOKED",
       entityType: "Appointment",
       entityId: created.id,
-      details: { schoolId: school.id, dateDebut: dateDebut.toISOString(), type: d.type },
+      details: { schoolId: school.id, dateDebut: dateDebut.toISOString(), type: d.type, googleSynced: gcalRes.synced },
     });
 
-    return NextResponse.json(created, { status: 201 });
+    return NextResponse.json({ ...created, googleSynced: gcalRes.synced }, { status: 201 });
   } catch (err) {
     console.error("Create appointment error:", err);
     return NextResponse.json({ error: "Erreur réservation rendez-vous" }, { status: 500 });

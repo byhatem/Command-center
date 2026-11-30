@@ -61,3 +61,12 @@ export function formatTndClient(millimes: number): string {
     .toString()
     .padStart(3, "0")} TND`;
 }
+
+export const DEFAULT_ONBOARDING_48H = [
+  { ordre: 1, titre: "Contrat signé & Bon de Commande / Acompte validé", description: "Vérifier Matricule Fiscal, facture générée et validation Direction." },
+  { ordre: 2, titre: "Collecte fichier CSV classes, élèves & professeurs", description: "Import direct depuis PRONOTE / Educanet ou modèle Excel EDUGO." },
+  { ordre: 3, titre: "Déploiement espace école & marque blanche (sous-domaine + logo)", description: "Configuration tenant école et activation des niveaux CNP (7e–Bac)." },
+  { ordre: 4, titre: "Création comptes Direction, Professeurs & Parents", description: "Envoi des accès sécurisés et activation suivi parental." },
+  { ordre: 5, titre: "Session d'onboarding Professeurs (45 min live)", description: "Démonstration assignation devoirs en 2 clics & auto-correction." },
+  { ordre: 6, titre: "Go-Live Élèves & Bilan J+14", description: "Vérification taux de connexion élèves (>70%) et 1er rapport radar Direction." },
+];

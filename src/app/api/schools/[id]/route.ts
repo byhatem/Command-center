@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { logAudit, requireUser } from "@/lib/security";
+import { DEFAULT_ONBOARDING_48H } from "@/lib/constants";
 
 const STAGE_PROBS: Record<string, number> = {
   A_CONTACTER: 5,
@@ -55,6 +56,7 @@ export async function GET(
         contacts: { orderBy: { createdAt: "desc" } },
         activities: { orderBy: { createdAt: "desc" } },
         appointments: { orderBy: { dateDebut: "asc" } },
+        onboardingSteps: { orderBy: { ordre: "asc" } },
         invoices: { orderBy: { dateEmission: "desc" } },
       },
     });
@@ -92,6 +94,16 @@ export async function PATCH(
       where: { id },
       data: updateData,
     });
+
+    // Auto-create 48h Onboarding checklist when a school signs!
+    if (d.stage === "SIGNE") {
+      const existingSteps = await prisma.onboardingStep.count({ where: { schoolId: id } });
+      if (existingSteps === 0) {
+        await prisma.onboardingStep.createMany({
+          data: DEFAULT_ONBOARDING_48H.map((s) => ({ schoolId: id, ...s })),
+        });
+      }
+    }
 
     await logAudit({
       userId: user.id,

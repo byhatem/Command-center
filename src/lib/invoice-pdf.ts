@@ -45,6 +45,7 @@ interface PdfCompanyData {
   siteWeb: string;
   banque: string;
   ribIban: string;
+  logoDataUrl?: string;
 }
 
 // pdf-lib StandardFonts use WinAnsi; strip/normalize non-Latin chars safely
@@ -87,10 +88,29 @@ export async function generateTunisianInvoicePdf(
   page.drawRectangle({ x: 0, y: height - 12, width, height: 12, color: navy });
 
   let y = height - 48;
+  let textStartX = 42;
+
+  // Optional uploaded PNG/JPEG Company Logo
+  if (company.logoDataUrl && company.logoDataUrl.startsWith("data:image/")) {
+    try {
+      const base64 = company.logoDataUrl.split(",")[1];
+      const bytes = Uint8Array.from(Buffer.from(base64, "base64"));
+      const img = company.logoDataUrl.includes("image/png")
+        ? await pdf.embedPng(bytes)
+        : await pdf.embedJpg(bytes);
+      const scale = Math.min(48 / img.width, 48 / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      page.drawImage(img, { x: 42, y: height - 34 - h, width: w, height: h });
+      textStartX = 42 + w + 12;
+    } catch {
+      // Fallback gracefully if logo is invalid
+    }
+  }
 
   // Left: Company Identity (Mentions légales vendeur)
   page.drawText(safePdfText(company.raisonSociale), {
-    x: 42,
+    x: textStartX,
     y,
     size: 16,
     font: bold,
@@ -104,7 +124,7 @@ export async function generateTunisianInvoicePdf(
     `${company.banque}  |  RIB : ${company.ribIban}`,
   ];
   for (const line of sellerLines) {
-    page.drawText(safePdfText(line), { x: 42, y, size: 8.5, font, color: slate });
+    page.drawText(safePdfText(line), { x: textStartX, y, size: 8.5, font, color: slate });
     y -= 12;
   }
 

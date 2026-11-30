@@ -20,6 +20,7 @@ const settingsSchema = z.object({
   rsSeuilMillimes: z.number().int().min(0),
   rsTauxDefaut: z.number().min(0).max(25),
   exerciceActif: z.number().int().min(2024).max(2040),
+  logoDataUrl: z.string().max(400_000).optional(),
 });
 
 export async function GET() {

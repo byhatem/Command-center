@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  name            String
+  role            String     @default("SUPER_ADMIN") // SUPER_ADMIN | COMMERCIAL | PROJET_TECH | PEDAGOGIE | FINANCE_COMPTA
+  passwordHash    String
+  totpEnabled     Boolean    @default(false)
+  totpSecretEnc   String?
+  backupCodesHash String?
+  failedAttempts  Int        @default(0)
+  lockedUntil     DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  sessions        Session[]
+  auditLogs       AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail   String?
+  action      String
+  entityType  String
+  entityId    String?
+  detailsJson String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+model CompanySettings {
+  id                   String   @id @default("default")
+  raisonSociale        String   @default("EDUGO EdTech SARL")
+  matriculeFiscal      String   @default("1854321/A/M/000")
+  codeTva              String   @default("A")
+  rne                  String   @default("B0123452026")
+  adresse              String   @default("Les Berges du Lac 2, 1053 Tunis, Tunisie")
+  telephone            String   @default("+216 71 000 000")
+  email                String   @default("benyoussef.tm@gmail.com")
+  siteWeb              String   @default("https://edugo.tn")
+  banque               String   @default("BIAT — Agence Les Berges du Lac")
+  ribIban              String   @default("08 000 0000000000000 00")
+  tvaDefaut            Float    @default(19)
+  tvaFormation         Float    @default(7)
+  timbreFiscalMillimes Int      @default(1000) // 1,000 TND (Loi de Finances Tunisie)
+  rsSeuilMillimes      Int      @default(1000000) // 1 000,000 TND TTC
+  rsTauxDefaut         Float    @default(1.5)
+  prefixDevis          String   @default("DEV")
+  prefixBc             String   @default("BC")
+  prefixFacture        String   @default("FAC")
+  prefixAvoir           String    @default("AV")
+  exerciceActif         Int       @default(2026)
+  logoDataUrl           String    @default("")
+  googleCalendarEmail   String    @default("")
+  googleAccessTokenEnc  String?
+  googleRefreshTokenEnc String?
+  googleTokenExpiry     DateTime?
+  updatedAt             DateTime  @updatedAt
+}
+
+model School {
+  id                    String     @id // PR-001..PR-660
+  nom                   String
+  nomArabe              String     @default("Non communiqué")
+  groupeScolaire        String     @default("Indépendant")
+  segmentCible          String     @default("Cible Expansion") // Cible Prioritaire | Cible Expansion | Hors CNP (International)
+  vague                 String     @default("V2") // V1 | V2 | V3
+  tagProgramme          String     @default("CNP")
+  cycleSecondaire       String     @default("Collège & Lycée")
+  typeEtablissement     String     @default("Collège & Lycée privé")
+  niveauxCouverts       String     @default("Collège (7e–9e) & Lycée (1ère–Bac)")
+  programmeCategorie    String     @default("Programme tunisien (CNP)")
+  programmeDetail       String     @default("")
+  plateformeEleve       String     @default("Non identifiée")
+  plateformeDetail      String     @default("Non communiqué")
+  region                String
+  gouvernorat           String
+  delegation            String     @default("")
+  villeQuartier         String     @default("")
+  adresse               String     @default("Non communiqué")
+  latitude              Float      @default(36.8)
+  longitude             Float      @default(10.18)
+  telephone             String     @default("Non communiqué")
+  email                 String     @default("Non communiqué")
+  siteWeb               String     @default("Non communiqué")
+  directeurFondateur    String     @default("Non communiqué")
+  matriculeFiscalClient String     @default("")
+  anneeFondation        String     @default("Non communiqué")
+  nbEleves              String     @default("Non communiqué")
+  nbElevesNum           Int        @default(250)
+  fraisScolarite        String     @default("Non communiqué")
+  prioriteProspection   String     @default("Moyenne") // Haute | Moyenne | Secondaire
+  commentaires          String     @default("")
+  sources               String     @default("")
+  // CRM Sales Funnel fields
+  stage                 String     @default("A_CONTACTER") // A_CONTACTER | CONTACTE | DEMO_PLANIFIEE | DEMO_REALISEE | DEVIS_PILOTE | NEGOCIATION | SIGNE | PERDU_REPORTE
+  offreCible            String     @default("B2B") // PILOTE | B2B | B2B2C_0DT
+  montantEstimeMillimes Int        @default(12000000) // 12 000,000 TND
+  probabilite           Int        @default(5)
+  prochainRappel        DateTime?
+  motifPerte            String?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  contacts              Contact[]
+  activities            Activity[]
+  appointments          Appointment[]
+  onboardingSteps       OnboardingStep[]
+  invoices              Invoice[]
+
+  @@index([segmentCible])
+  @@index([vague])
+  @@index([stage])
+  @@index([gouvernorat])
+  @@index([prioriteProspection])
+  @@index([plateformeEleve])
+}
+
+model Contact {
+  id         String   @id @default(cuid())
+  schoolId   String
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  nomComplet String
+  role       String   @default("Direction")
+  telephone  String   @default("")
+  email      String   @default("")
+  decideur   Boolean  @default(true)
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([schoolId])
+}
+
+model Activity {
+  id         String    @id @default(cuid())
+  schoolId   String
+  school     School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  type       String    @default("APPEL") // APPEL | EMAIL | WHATSAPP | DEMO | VISITE | NOTE
+  titre      String
+  contenu    String    @default("")
+  dateRappel DateTime?
+  terminee   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+
+  @@index([schoolId])
+  @@index([dateRappel])
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  schoolId   String
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  titre      String
+  type       String   @default("DEMO_VISIO") // DEMO_VISIO | VISITE_ECOLE | APPEL_QUALIF | SIGNATURE
+  statut     String   @default("PLANIFIE") // PLANIFIE | CONFIRME | REALISE | REPORTE | ANNULE
+  dateDebut  DateTime
+  dureeMin   Int      @default(45)
+  lieuOuLien String   @default("")
+  contactNom String   @default("")
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([dateDebut])
+  @@index([schoolId])
+  @@index([statut])
+}
+
+model OnboardingStep {
+  id          String    @id @default(cuid())
+  schoolId    String
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  ordre       Int       @default(1)
+  titre       String
+  description String    @default("")
+  terminee    Boolean   @default(false)
+  termineeLe  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([schoolId])
+}
+
+model Invoice {
+  id                        String        @id @default(cuid())
+  numero                    String        @unique
+  type                      String        // DEVIS | BC | FACTURE | AVOIR
+  statut                    String        @default("BROUILLON") // BROUILLON | EMISE | ENVOYEE | PARTIELLE | PAYEE | EN_RETARD | ANNULEE
+  locked                    Boolean       @default(false)
+  schoolId                  String?
+  school                    School?       @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  clientNom                 String
+  clientMf                  String        @default("")
+  clientAdresse             String        @default("")
+  clientEmail               String        @default("")
+  dateEmission              DateTime      @default(now())
+  dateEcheance              DateTime?
+  sourceDocumentId          String?
+  sourceNumero              String?
+  exonerationTva            Boolean       @default(false)
+  attestationSuspensionNum  String        @default("")
+  attestationSuspensionDate String        @default("")
+  totalHtMillimes           Int           @default(0)
+  totalTvaMillimes          Int           @default(0)
+  timbreFiscalMillimes      Int           @default(0)
+  totalTtcMillimes          Int           @default(0)
+  netAPayerMillimes         Int           @default(0)
+  rsTaux                    Float         @default(0)
+  rsMontantMillimes         Int           @default(0)
+  rsCertificatTejNum        String        @default("")
+  montantPayeMillimes       Int           @default(0)
+  modePaiement              String        @default("Virement bancaire")
+  referencePaiement         String        @default("")
+  notes                     String        @default("")
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+  items                     InvoiceItem[]
+
+  @@index([type, statut])
+  @@index([schoolId])
+  @@index([dateEmission])
+}
+
+model InvoiceItem {
+  id                   String  @id @default(cuid())
+  invoiceId            String
+  invoice              Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  designation          String
+  quantite             Float   @default(1)
+  prixUnitaireMillimes Int     @default(0)
+  remisePct            Float   @default(0)
+  tauxTva              Float   @default(19)
+  totalHtMillimes      Int     @default(0)
+  totalTvaMillimes     Int     @default(0)
+  orderIndex           Int     @default(0)
+
+  @@index([invoiceId])
+}
+
+model CmsAsset {
+  id         String   @id @default(cuid())
+  categorie  String   // SCRIPT_APPEL | TEMPLATE_EMAIL | OFFRE | BATTLECARD
+  titre      String
+  cibleTag   String   @default("Général")
+  contenu    String   @default("")
+  editeur    String   @default("")
+  pays       String   @default("Tunisie")
+  annee      String   @default("")
+  dirigeants String   @default("")
+  prix       String   @default("")
+  clientsTn  String   @default("")
+  forces     String   @default("")
+  faiblesses String   @default("")
+  relation   String   @default("")
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+
+  @@index([categorie])
+}
+
+model FormationModule {
+  id                String   @id @default(cuid())
+  cnpCode           String   @default("")
+  cycle             String
+  niveau            String
+  section           String   @default("Tronc commun")
+  matiere           String
+  titre             String
+  nbCoursManuel     Int      @default(0)
+  nbExercicesManuel Int      @default(0)
+  pages             Int      @default(0)
+  mvpPrioritaire    Boolean  @default(false)
+  statut            String   @default("A_PLANIFIER") // A_PLANIFIER | REDACTION | INTERACTIF | RELECTURE | PUBLIE
+  progressionPct    Int      @default(0)
+  coursCrees        Int      @default(0)
+  exercicesCrees    Int      @default(0)
+  notes             String   @default("")
+  updatedAt         DateTime @updatedAt
+
+  @@index([niveau, matiere])
+  @@index([mvpPrioritaire, statut])
+}
+
+model ProjectTask {
+  id             String    @id @default(cuid())
+  axe            String    @default("APP_EXISTANTE") // APP_EXISTANTE | FORMATIONS | COMMERCIAL | OPS_FINANCE
+  epic           String    @default("Roadmap Produit")
+  milestone      String    @default("J30_MVP") // J30_MVP | J60_VAGUE1 | J90_PILOTES | M6_RENTREE
+  titre          String
+  description    String    @default("")
+  priorite       String    @default("P1") // P0 | P1 | P2
+  statut         String    @default("A_FAIRE") // BACKLOG | A_FAIRE | EN_COURS | EN_TEST | FAIT
+  progressionPct Int       @default(0)
+  echeance       DateTime?
+  debloqueVague  String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([axe, statut])
+  @@index([milestone, priorite])
+}

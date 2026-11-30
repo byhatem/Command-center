@@ -266,6 +266,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
       {showSec && (
         <SecurityModal
           totpEnabled={user.totpEnabled}
+          userRole={user.role}
           onClose={() => setShowSec(false)}
           onChanged={refreshUser}
         />

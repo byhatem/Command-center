@@ -14,6 +14,11 @@ import {
   FileText,
   Save,
   CheckCircle2,
+  MessageCircle,
+  Download,
+  Users,
+  Rocket,
+  Trash2,
 } from "lucide-react";
 import { FUNNEL_STAGES, GOVERNORATES, formatTndClient } from "@/lib/constants";
 
@@ -50,6 +55,21 @@ export interface SchoolItem {
 }
 
 interface SchoolDetail extends SchoolItem {
+  contacts?: Array<{
+    id: string;
+    nomComplet: string;
+    role: string;
+    telephone: string;
+    email: string;
+    decideur: boolean;
+  }>;
+  onboardingSteps?: Array<{
+    id: string;
+    ordre: number;
+    titre: string;
+    description: string;
+    terminee: boolean;
+  }>;
   activities: Array<{
     id: string;
     type: string;
@@ -118,6 +138,123 @@ export default function CrmView({
   const [actTitre, setActTitre] = useState("");
   const [actContenu, setActContenu] = useState("");
   const [actRappel, setActRappel] = useState("");
+
+  // New Contact & New School modals
+  const [cNom, setCNom] = useState("");
+  const [cRole, setCRole] = useState("Directeur Pédagogique");
+  const [cTel, setCTel] = useState("");
+  const [cMail, setCMail] = useState("");
+  const [showNewSchool, setShowNewSchool] = useState(false);
+  const [nsNom, setNsNom] = useState("");
+  const [nsGov, setNsGov] = useState("Tunis");
+  const [nsDel, setNsDel] = useState("");
+  const [nsDir, setNsDir] = useState("");
+  const [nsTel, setNsTel] = useState("");
+  const [nsMail, setNsMail] = useState("");
+  const [nsVague, setNsVague] = useState<"V1" | "V2" | "V3">("V1");
+
+  function buildWhatsAppUrl(s: SchoolItem): string | null {
+    if (!s.telephone || s.telephone.toLowerCase().startsWith("non")) return null;
+    const first = s.telephone.split(/[\/;]/)[0];
+    const digits = first.replace(/\D/g, "");
+    if (digits.length < 8) return null;
+    const intl = digits.startsWith("216") ? digits : `216${digits.slice(-8)}`;
+    const dir = s.directeurFondateur && !s.directeurFondateur.startsWith("Non") ? s.directeurFondateur.split(";")[0].trim() : "Direction";
+    const msg =
+      s.vague === "V2"
+        ? `Bonjour ${dir}, je suis le fondateur d'EDUGO (plateforme LMS interactive 100 % programme tunisien 7e–Bac). Nous équipons ${s.nom} gratuitement (0 DT école + 15% rétrocession) avec cours & exercices CNP auto-corrigés. Seriez-vous disponible 10 min cette semaine pour une rapide démo ?`
+        : `Bonjour ${dir}, je suis le fondateur d'EDUGO. Nous accompagnons les collèges & lycées privés tunisiens avec une couche LMS interactive 100 % CNP (cours + exercices auto-corrigés, compatible ${s.plateformeEleve === "Oui" ? "avec votre portail actuel" : "sans migration lourde"}). Puis-je vous présenter une démo de 15 min pour ${s.nom} ?`;
+    return `https://wa.me/${intl}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function buildMailtoUrl(s: SchoolItem): string | null {
+    if (!s.email || s.email.toLowerCase().startsWith("non")) return null;
+    const to = s.email.split(";")[0].trim();
+    const subject = `EDUGO — Plateforme LMS Interactive 100 % Programme Tunisien pour ${s.nom}`;
+    const body = `Bonjour,\n\nJe souhaite vous présenter EDUGO, la plateforme SaaS LMS interactive alignée sur les 201 manuels officiels CNP (Collège & Lycée), déployable en 48h pour ${s.nom}.\n\nSeriez-vous disponible pour une démonstration de 15 minutes cette semaine ?\n\nBien cordialement,\nEDUGO Tunisie`;
+    return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  function exportFilteredCsv() {
+    if (!items.length) return;
+    const headers = ["ID", "Nom", "Nom Arabe", "Vague", "Segment", "Stage", "Gouvernorat", "Directeur", "Telephone", "Email", "Plateforme", "Valeur TND"];
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [headers.join(";")];
+    for (const s of items) {
+      rows.push([s.id, s.nom, s.nomArabe, s.vague, s.segmentCible, s.stage, s.gouvernorat, s.directeurFondateur, s.telephone, s.email, s.plateformeDetail, Math.round(s.montantEstimeMillimes / 1000)].map(esc).join(";"));
+    }
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `edugo_crm_filtre_${items.length}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Export CSV généré (${items.length} écoles)`);
+  }
+
+  async function createNewSchool(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/schools", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nom: nsNom,
+        gouvernorat: nsGov,
+        delegation: nsDel || nsGov,
+        directeurFondateur: nsDir || "Non communiqué",
+        telephone: nsTel || "Non communiqué",
+        email: nsMail || "Non communiqué",
+        vague: nsVague,
+      }),
+    });
+    if (res.ok) {
+      const created = await res.json();
+      setShowNewSchool(false);
+      setNsNom("");
+      setNsDel("");
+      setNsDir("");
+      setNsTel("");
+      setNsMail("");
+      showToast(`École ${created.id} ajoutée !`);
+      fetchSchools();
+    }
+  }
+
+  async function addContact(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected || !cNom.trim()) return;
+    const res = await fetch(`/api/schools/${selected.id}/contacts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nomComplet: cNom, role: cRole, telephone: cTel, email: cMail, decideur: true }),
+    });
+    if (res.ok) {
+      setCNom("");
+      setCTel("");
+      setCMail("");
+      openDetail(selected.id);
+      showToast("Contact ajouté !");
+    }
+  }
+
+  async function startOnboarding(schoolId: string) {
+    const res = await fetch(`/api/schools/${schoolId}/onboarding`, { method: "POST" });
+    if (res.ok) {
+      openDetail(schoolId);
+      showToast("Checklist Onboarding 48h démarrée !");
+    }
+  }
+
+  async function toggleOnboardingStep(stepId: string, terminee: boolean) {
+    if (!selected) return;
+    const res = await fetch(`/api/schools/${selected.id}/onboarding`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stepId, terminee }),
+    });
+    if (res.ok) openDetail(selected.id);
+  }
 
   const showToast = (m: string) => {
     setToast(m);
@@ -265,24 +402,38 @@ export default function CrmView({
             ))}
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950">
-            {[
-              { id: "list", label: "Liste", Icon: List },
-              { id: "kanban", label: "Tunnel Kanban", Icon: Kanban },
-              { id: "map", label: "Carte Tunisie", Icon: MapPin },
-            ].map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                onClick={() => setSubView(id as "list" | "kanban" | "map")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                  subView === id
-                    ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm"
-                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" /> {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={exportFilteredCsv}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <Download className="w-3.5 h-3.5" /> CSV
+            </button>
+            <button
+              onClick={() => setShowNewSchool(true)}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" /> Nouvelle École
+            </button>
+            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950">
+              {[
+                { id: "list", label: "Liste", Icon: List },
+                { id: "kanban", label: "Tunnel Kanban", Icon: Kanban },
+                { id: "map", label: "Carte Tunisie", Icon: MapPin },
+              ].map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => setSubView(id as "list" | "kanban" | "map")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+                    subView === id
+                      ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm"
+                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" /> {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -647,17 +798,41 @@ export default function CrmView({
                 disabled={saving}
                 className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                <Save className="w-3.5 h-3.5" /> {saving ? "Enregistrement..." : "Enregistrer la fiche"}
+                <Save className="w-3.5 h-3.5" /> {saving ? "Enregistrement..." : "Enregistrer"}
               </button>
+              {(() => {
+                const wa = buildWhatsAppUrl(selected);
+                return wa ? (
+                  <a
+                    href={wa}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:opacity-90 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                  </a>
+                ) : null;
+              })()}
+              {(() => {
+                const ml = buildMailtoUrl(selected);
+                return ml ? (
+                  <a
+                    href={ml}
+                    className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Email pitch
+                  </a>
+                ) : null;
+              })()}
               <button
                 onClick={() => {
                   const sc = selected;
                   setSelected(null);
                   onBookAppointmentForSchool(sc);
                 }}
-                className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                📅 Booker un RDV (Agenda &amp; Carte)
+                📅 RDV
               </button>
               <button
                 onClick={() => {
@@ -665,9 +840,9 @@ export default function CrmView({
                   setSelected(null);
                   onCreateInvoiceForSchool(sc);
                 }}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                <FileText className="w-3.5 h-3.5" /> Générer Devis / Facture TND
+                <FileText className="w-3.5 h-3.5" /> Devis TND
               </button>
             </div>
 
@@ -780,6 +955,97 @@ export default function CrmView({
               </div>
             </div>
 
+            {/* Multi-Contacts Section */}
+            <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+              <h3 className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-blue-500" /> Contacts &amp; Décideurs ({selected.contacts?.length || 0})
+              </h3>
+              {selected.contacts && selected.contacts.length > 0 && (
+                <div className="space-y-1.5">
+                  {selected.contacts.map((c) => (
+                    <div key={c.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="font-bold">
+                          {c.nomComplet} <span className="text-[10px] font-normal text-slate-500">· {c.role}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono">
+                          {c.telephone || "—"} {c.email ? `· ${c.email}` : ""}
+                        </div>
+                      </div>
+                      <button
+                        onClick={async () => {
+                          await fetch(`/api/schools/${selected.id}/contacts?contactId=${c.id}`, { method: "DELETE" });
+                          openDetail(selected.id);
+                        }}
+                        className="text-slate-400 hover:text-rose-500"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <form onSubmit={addContact} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <input required placeholder="Nom contact" value={cNom} onChange={(e) => setCNom(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                <input placeholder="Rôle (ex: Proviseur)" value={cRole} onChange={(e) => setCRole(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                <input placeholder="Téléphone" value={cTel} onChange={(e) => setCTel(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono" />
+                <input placeholder="Email" value={cMail} onChange={(e) => setCMail(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                <button type="submit" className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white font-semibold">
+                  + Contact
+                </button>
+              </form>
+            </div>
+
+            {/* Post-Signature 48h Onboarding Checklist */}
+            <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                  <Rocket className="w-3.5 h-3.5" /> Onboarding Déploiement 48h
+                </h3>
+                {(!selected.onboardingSteps || selected.onboardingSteps.length === 0) && (
+                  <button
+                    onClick={() => startOnboarding(selected.id)}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-400 font-semibold hover:bg-emerald-600 hover:text-white transition"
+                  >
+                    + Démarrer Checklist 48h
+                  </button>
+                )}
+              </div>
+              {selected.onboardingSteps && selected.onboardingSteps.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] text-slate-500">
+                    Avancement :{" "}
+                    <strong>
+                      {selected.onboardingSteps.filter((x) => x.terminee).length} / {selected.onboardingSteps.length} étapes
+                    </strong>
+                  </div>
+                  {selected.onboardingSteps.map((st) => (
+                    <label
+                      key={st.id}
+                      className={`p-2.5 rounded-xl border flex items-start gap-2.5 cursor-pointer transition ${
+                        st.terminee
+                          ? "bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900"
+                          : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={st.terminee}
+                        onChange={(e) => toggleOnboardingStep(st.id, e.target.checked)}
+                        className="mt-0.5 accent-emerald-600"
+                      />
+                      <div>
+                        <div className={`font-semibold ${st.terminee ? "line-through opacity-70" : ""}`}>
+                          {st.ordre}. {st.titre}
+                        </div>
+                        <div className="text-[11px] text-slate-500">{st.description}</div>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Booked Appointments for this school */}
             {selected.appointments && selected.appointments.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
@@ -869,6 +1135,44 @@ export default function CrmView({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ADD NEW SCHOOL MODAL */}
+      {showNewSchool && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={createNewSchool}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-3 text-xs shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h2 className="text-base font-bold">Ajouter un Nouvel Établissement</h2>
+              <button type="button" onClick={() => setShowNewSchool(false)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input required placeholder="Nom de l'école / collège / lycée *" value={nsNom} onChange={(e) => setNsNom(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={nsGov} onChange={(e) => setNsGov(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">
+                {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+              <select value={nsVague} onChange={(e) => setNsVague(e.target.value as "V1" | "V2" | "V3")} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">
+                <option value="V1">Vague 1 · Prioritaire</option>
+                <option value="V2">Vague 2 · Expansion</option>
+                <option value="V3">Vague 3 · Hors CNP</option>
+              </select>
+            </div>
+            <input placeholder="Ville / Délégation" value={nsDel} onChange={(e) => setNsDel(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+            <input placeholder="Nom du Directeur / Fondateur" value={nsDir} onChange={(e) => setNsDir(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+            <div className="grid grid-cols-2 gap-2">
+              <input placeholder="Téléphone (+216 ...)" value={nsTel} onChange={(e) => setNsTel(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono" />
+              <input placeholder="Email" value={nsMail} onChange={(e) => setNsMail(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowNewSchool(false)} className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700">Annuler</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Créer la fiche</button>
+            </div>
+          </form>
         </div>
       )}
     </div>

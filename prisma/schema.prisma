@@ -74,9 +74,14 @@ model CompanySettings {
   prefixDevis          String   @default("DEV")
   prefixBc             String   @default("BC")
   prefixFacture        String   @default("FAC")
-  prefixAvoir          String   @default("AV")
-  exerciceActif        Int      @default(2026)
-  updatedAt            DateTime @updatedAt
+  prefixAvoir           String    @default("AV")
+  exerciceActif         Int       @default(2026)
+  logoDataUrl           String    @default("")
+  googleCalendarEmail   String    @default("")
+  googleAccessTokenEnc  String?
+  googleRefreshTokenEnc String?
+  googleTokenExpiry     DateTime?
+  updatedAt             DateTime  @updatedAt
 }
 
 model School {
@@ -125,6 +130,7 @@ model School {
   contacts              Contact[]
   activities            Activity[]
   appointments          Appointment[]
+  onboardingSteps       OnboardingStep[]
   invoices              Invoice[]
 
   @@index([segmentCible])
@@ -183,6 +189,20 @@ model Appointment {
   @@index([dateDebut])
   @@index([schoolId])
   @@index([statut])
+}
+
+model OnboardingStep {
+  id          String    @id @default(cuid())
+  schoolId    String
+  school      School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  ordre       Int       @default(1)
+  titre       String
+  description String    @default("")
+  terminee    Boolean   @default(false)
+  termineeLe  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([schoolId])
 }
 
 model Invoice {
