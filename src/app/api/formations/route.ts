@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { textMatch } from "@/lib/db-search";
 import { logAudit, requireUser } from "@/lib/security";
 
 const updateFormationSchema = z.object({
@@ -28,10 +29,10 @@ export async function GET(req: Request) {
     if (statut) where.statut = statut;
     if (q) {
       where.OR = [
-        { titre: { contains: q } },
-        { matiere: { contains: q } },
-        { niveau: { contains: q } },
-        { section: { contains: q } },
+        { titre: textMatch(q) },
+        { matiere: textMatch(q) },
+        { niveau: textMatch(q) },
+        { section: textMatch(q) },
       ];
     }
 

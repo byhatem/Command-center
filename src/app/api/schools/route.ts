@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { textMatch } from "@/lib/db-search";
 import { logAudit, requireUser } from "@/lib/security";
 
 const GOV_COORDS: Record<string, [number, number, string]> = {
@@ -73,13 +74,13 @@ export async function GET(req: Request) {
     if (prio) where.prioriteProspection = prio;
     if (q) {
       where.OR = [
-        { nom: { contains: q } },
-        { nomArabe: { contains: q } },
-        { gouvernorat: { contains: q } },
-        { delegation: { contains: q } },
-        { directeurFondateur: { contains: q } },
-        { plateformeDetail: { contains: q } },
-        { id: { contains: q } },
+        { nom: textMatch(q) },
+        { nomArabe: textMatch(q) },
+        { gouvernorat: textMatch(q) },
+        { delegation: textMatch(q) },
+        { directeurFondateur: textMatch(q) },
+        { plateformeDetail: textMatch(q) },
+        { id: textMatch(q) },
       ];
     }
 

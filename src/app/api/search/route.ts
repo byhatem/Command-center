@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { textMatch } from "@/lib/db-search";
 import { requireUser } from "@/lib/security";
 
 export async function GET(req: Request) {
@@ -13,11 +14,11 @@ export async function GET(req: Request) {
       prisma.school.findMany({
         where: {
           OR: [
-            { nom: { contains: q } },
-            { nomArabe: { contains: q } },
-            { gouvernorat: { contains: q } },
-            { delegation: { contains: q } },
-            { id: { contains: q } },
+            { nom: textMatch(q) },
+            { nomArabe: textMatch(q) },
+            { gouvernorat: textMatch(q) },
+            { delegation: textMatch(q) },
+            { id: textMatch(q) },
           ],
         },
         take: 6,
@@ -25,21 +26,21 @@ export async function GET(req: Request) {
       }),
       prisma.invoice.findMany({
         where: {
-          OR: [{ numero: { contains: q } }, { clientNom: { contains: q } }, { clientMf: { contains: q } }],
+          OR: [{ numero: textMatch(q) }, { clientNom: textMatch(q) }, { clientMf: textMatch(q) }],
         },
         take: 5,
         select: { id: true, numero: true, type: true, statut: true, clientNom: true, netAPayerMillimes: true },
       }),
       prisma.appointment.findMany({
         where: {
-          OR: [{ titre: { contains: q } }, { school: { nom: { contains: q } } }],
+          OR: [{ titre: textMatch(q) }, { school: { nom: textMatch(q) } }],
         },
         take: 4,
         include: { school: { select: { nom: true } } },
       }),
       prisma.projectTask.findMany({
         where: {
-          OR: [{ titre: { contains: q } }, { epic: { contains: q } }, { assignee: { contains: q } }],
+          OR: [{ titre: textMatch(q) }, { epic: textMatch(q) }, { assignee: textMatch(q) }],
         },
         take: 4,
         select: { id: true, titre: true, epic: true, priorite: true, statut: true },

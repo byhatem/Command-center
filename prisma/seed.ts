@@ -5,7 +5,10 @@ import { hashPassword } from "../src/lib/security";
 import { computeInvoiceTotals } from "../src/lib/tunisia-fiscal";
 
 const prisma = new PrismaClient();
-const PARENT_DIR = path.resolve(process.cwd(), "..");
+const LOCAL_DATA_DIR = path.resolve(process.cwd(), "prisma", "data");
+const PARENT_DIR = fs.existsSync(path.join(LOCAL_DATA_DIR, "catalogue.json"))
+  ? LOCAL_DATA_DIR
+  : path.resolve(process.cwd(), "..");
 
 function parseStudents(val: string | undefined): number {
   if (!val) return 250;
