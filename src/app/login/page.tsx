@@ -6,7 +6,7 @@ import { ShieldCheck, Lock, KeyRound, ArrowRight, AlertCircle } from "lucide-rea
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("benyoussef.tm@gmail.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [requireTotp, setRequireTotp] = useState(false);
@@ -54,9 +54,6 @@ export default function LoginPage() {
             E
           </div>
           <h1 className="text-2xl font-bold tracking-tight">EDUGO Command Center</h1>
-          <p className="text-sm text-slate-400">
-            CRM 660 Écoles · CMS Formations · Mode Projet · Facturation Tunisie
-          </p>
         </div>
 
         <form
@@ -77,6 +74,7 @@ export default function LoginPage() {
                 <input
                   type="email"
                   required
+                  placeholder="nom@domaine.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500"
@@ -134,11 +132,6 @@ export default function LoginPage() {
             </span>
           </div>
         </form>
-
-        <div className="text-center text-xs text-slate-500">
-          Accès initial local : <span className="font-mono text-slate-300">benyoussef.tm@gmail.com</span> /{" "}
-          <span className="font-mono text-slate-300">Edugo2026!ChangeMe</span>
-        </div>
       </div>
     </div>
   );
