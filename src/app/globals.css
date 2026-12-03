@@ -8,10 +8,91 @@
     overflow-x: hidden;
     max-width: 100vw;
   }
+
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-[#090e1a] dark:text-slate-100 antialiased;
+    @apply bg-[#F7F6F3] text-[#141519] dark:bg-[#0B0C0F] dark:text-[#ECEEF2] antialiased selection:bg-[#141519] selection:text-white dark:selection:bg-white dark:selection:text-[#0B0C0F];
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.01em;
   }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(20, 21, 25, 0.14);
+  }
+
+  .dark input:focus,
+  .dark select:focus,
+  .dark textarea:focus {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* Global design elevation: refine legacy generic card & button tones into an organic, editorial CMS look */
+.edugo-shell .bg-white.border-slate-200 {
+  border-color: #e5e2da;
+  box-shadow: 0 1px 2px rgba(20, 21, 25, 0.035);
+}
+
+.edugo-shell .bg-blue-600 {
+  background-color: #141519;
+  color: #ffffff;
+}
+
+.edugo-shell .hover\:bg-blue-500:hover {
+  background-color: #272930;
+}
+
+.dark .edugo-shell .bg-blue-600 {
+  background-color: #f7f6f3;
+  color: #141519;
+}
+
+.dark .edugo-shell .hover\:bg-blue-500:hover {
+  background-color: #ffffff;
+}
+
+.edugo-shell table thead {
+  background-color: #fafaf8;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #7a7d87;
+}
+
+.dark .edugo-shell table thead {
+  background-color: #0e1015;
+  color: #8a8e99;
+}
+
+.dark .edugo-shell .dark\:bg-slate-900 {
+  background-color: #14161d;
+}
+
+.dark .edugo-shell .dark\:border-slate-800 {
+  border-color: #21242e;
+}
+
+.dark .edugo-shell .dark\:bg-slate-950 {
+  background-color: #0e1015;
+}
+
+/* Subtle architectural dot grid for Login canvas */
+.edugo-dot-grid {
+  background-image: radial-gradient(rgba(20, 21, 25, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.dark .edugo-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 .custom-scroll::-webkit-scrollbar {
@@ -22,5 +103,5 @@
   background: transparent;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  @apply bg-slate-300 dark:bg-slate-700 rounded-full;
+  @apply bg-[#D6D3CB] dark:bg-[#2A2E39] rounded-full;
 }

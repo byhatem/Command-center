@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Lock, KeyRound, ArrowRight, AlertCircle } from "lucide-react";
+import { ShieldCheck, KeyRound, ArrowRight, AlertCircle, Lock } from "lucide-react";
+import EdugoLogo from "@/components/EdugoLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -49,21 +50,26 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#090e1a] px-4 py-10 text-slate-100">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white font-black text-2xl shadow-lg shadow-blue-950/50">
-            E
+    <div className="min-h-screen flex items-center justify-center bg-[#F7F6F3] dark:bg-[#0B0C0F] edugo-dot-grid px-4 py-12 text-[#141519] dark:text-[#ECEEF2]">
+      <div className="w-full max-w-[400px] space-y-7">
+        {/* Brand Header */}
+        <div className="flex flex-col items-center text-center space-y-3">
+          <EdugoLogo size={44} />
+          <div className="space-y-1">
+            <h1 className="text-[22px] font-bold tracking-tight">EDUGO Command Center</h1>
+            <p className="text-xs text-[#636670] dark:text-[#8A8E99]">
+              Connexion à votre espace de pilotage
+            </p>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">EDUGO Command Center</h1>
         </div>
 
+        {/* Auth Card */}
         <form
           onSubmit={handleSubmit}
-          className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4"
+          className="bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#21242E] rounded-2xl p-6 sm:p-7 shadow-elevated space-y-4"
         >
           {error && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -72,55 +78,62 @@ export default function LoginPage() {
           {!requireTotp ? (
             <>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Email administrateur</label>
+                <label className="text-xs font-semibold text-[#2C2E35] dark:text-[#C9CDD6]">
+                  Adresse e-mail
+                </label>
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   placeholder="nom@domaine.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAF8] dark:bg-[#0E1015] border border-[#E5E2DA] dark:border-[#252834] text-sm placeholder:text-[#9CA0AA] transition"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Mot de passe</label>
+                <label className="text-xs font-semibold text-[#2C2E35] dark:text-[#C9CDD6]">
+                  Mot de passe
+                </label>
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   placeholder="••••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAF8] dark:bg-[#0E1015] border border-[#E5E2DA] dark:border-[#252834] text-sm placeholder:text-[#9CA0AA] transition"
                 />
               </div>
             </>
           ) : (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-[#0F766E] dark:text-teal-400 text-xs font-semibold">
                 <KeyRound className="w-4 h-4" />
-                Double Authentification (2FA TOTP) requise
+                Vérification en deux étapes (2FA)
               </div>
-              <p className="text-xs text-slate-400">
-                Saisissez le code à 6 chiffres depuis Google Authenticator / Authy (ou un code de secours).
+              <p className="text-xs text-[#636670] dark:text-[#8A8E99] leading-relaxed">
+                Saisissez le code à 6 chiffres généré par votre application d&apos;authentification.
               </p>
               <input
                 type="text"
+                inputMode="numeric"
                 autoFocus
                 required
-                placeholder="123 456"
+                placeholder="000 000"
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value)}
-                className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-emerald-500/50 text-center font-mono text-lg tracking-widest text-white focus:outline-none"
+                className="w-full px-4 py-3 rounded-xl bg-[#FAFAF8] dark:bg-[#0E1015] border border-[#0F766E]/50 text-center font-mono text-xl tracking-[0.28em] transition"
               />
-              <label className="flex items-center gap-2 pt-1 text-xs text-slate-300 cursor-pointer select-none">
+              <label className="flex items-start gap-2.5 pt-1 text-xs text-[#636670] dark:text-[#A0A5B1] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={trustDevice}
                   onChange={(e) => setTrustDevice(e.target.checked)}
-                  className="rounded accent-emerald-500"
+                  className="mt-0.5 rounded accent-[#0F766E]"
                 />
-                Faire confiance à cet appareil pendant 30 jours (ne plus demander le code 2FA)
+                <span>Faire confiance à cet appareil pendant 30 jours</span>
               </label>
             </div>
           )}
@@ -128,18 +141,22 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#141519] hover:bg-[#272930] dark:bg-[#F7F6F3] dark:hover:bg-white dark:text-[#141519] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm"
           >
-            {loading ? "Vérification..." : requireTotp ? "Valider le code 2FA" : "Accéder au Command Center"}
+            {loading
+              ? "Vérification en cours..."
+              : requireTotp
+              ? "Valider la connexion"
+              : "Se connecter"}
             <ArrowRight className="w-4 h-4" />
           </button>
 
-          <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> OWASP · RBAC · Audit Trail
+          <div className="pt-3.5 border-t border-[#EEECE6] dark:border-[#21242E] flex items-center justify-between text-[11px] text-[#8A8E99]">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E]" /> Session chiffrée
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Lock className="w-3.5 h-3.5 text-blue-400" /> Scrypt + TOTP 2FA
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" /> Scrypt · TOTP 2FA
             </span>
           </div>
         </form>

@@ -547,9 +547,9 @@ export default function CrmView({
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: "", label: "Toutes les vagues (660)" },
-              { id: "V1", label: "🎯 Vague 1 · Prioritaires (170)" },
-              { id: "V2", label: "📈 Vague 2 · Expansion 0 DT (461)" },
-              { id: "V3", label: "🌍 Vague 3 · Hors CNP (29)" },
+              { id: "V1", label: "Vague 1 · Prioritaires (170)" },
+              { id: "V2", label: "Vague 2 · Expansion 0 DT (461)" },
+              { id: "V3", label: "Vague 3 · Hors CNP (29)" },
             ].map((w) => (
               <button
                 key={w.id}
