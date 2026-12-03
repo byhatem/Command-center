@@ -730,7 +730,8 @@ export default function AgendaView({
 
       {/* ==================== 2. MONTHLY CALENDAR GRID ==================== */}
       {viewMode === "month" && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+          <div className="min-w-[560px]">
           <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
             {DAYS_SHORT.map((d) => (
               <div key={d} className="py-2 text-center text-[11px] font-bold uppercase text-slate-500">
@@ -793,6 +794,7 @@ export default function AgendaView({
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       )}

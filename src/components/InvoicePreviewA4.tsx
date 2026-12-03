@@ -71,20 +71,20 @@ export default function InvoicePreviewA4(props: PreviewProps) {
       {/* Top Navy Bar */}
       <div className="h-2.5 bg-[#0f172a]" />
 
-      <div className="p-6 space-y-5">
+      <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5">
         {/* Header: Seller + Document Box */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
+          <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
             {props.company?.logoDataUrl && (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={props.company.logoDataUrl}
                 alt="Logo"
-                className="w-11 h-11 object-contain rounded border border-slate-200 p-0.5 shrink-0"
+                className="w-10 h-10 sm:w-11 sm:h-11 object-contain rounded border border-slate-200 p-0.5 shrink-0"
               />
             )}
-            <div className="space-y-0.5">
-              <div className="text-base font-black text-[#0f172a]">
+            <div className="space-y-0.5 min-w-0 break-words">
+              <div className="text-sm sm:text-base font-black text-[#0f172a]">
                 {props.company?.raisonSociale || "EDUGO EdTech SARL"}
               </div>
               <div className="text-[10px] text-slate-500 font-mono">
@@ -94,13 +94,13 @@ export default function InvoicePreviewA4(props: PreviewProps) {
               <div className="text-[10px] text-slate-500">
                 Tél : {props.company?.telephone} · {props.company?.email}
               </div>
-              <div className="text-[10px] text-slate-500 font-mono">
+              <div className="text-[10px] text-slate-500 font-mono break-all sm:break-normal">
                 {props.company?.banque} · RIB : {props.company?.ribIban}
               </div>
             </div>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 min-w-[185px] space-y-0.5">
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 w-full sm:w-auto sm:min-w-[185px] shrink-0 space-y-0.5">
             <div className="text-[10px] font-extrabold text-blue-600 uppercase tracking-wide">
               {docTitle}
             </div>
@@ -145,8 +145,8 @@ export default function InvoicePreviewA4(props: PreviewProps) {
         </div>
 
         {/* Lines Table */}
-        <div className="border border-slate-200 rounded-lg overflow-hidden">
-          <table className="w-full text-left border-collapse">
+        <div className="border border-slate-200 rounded-lg overflow-x-auto">
+          <table className="w-full min-w-[460px] text-left border-collapse">
             <thead>
               <tr className="bg-[#0f172a] text-white text-[10px]">
                 <th className="py-2 px-2.5">Désignation</th>
@@ -177,8 +177,8 @@ export default function InvoicePreviewA4(props: PreviewProps) {
         </div>
 
         {/* Bottom Grid: Legal notes + Totals */}
-        <div className="grid grid-cols-12 gap-4 items-start">
-          <div className="col-span-7 space-y-1.5 text-[10px]">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+          <div className="sm:col-span-7 space-y-1.5 text-[10px] order-2 sm:order-1">
             <div className="font-bold text-blue-600 uppercase">Modalités &amp; Mentions Fiscales</div>
             <div>
               Mode de règlement : <strong>{props.modePaiement}</strong>
@@ -209,7 +209,7 @@ export default function InvoicePreviewA4(props: PreviewProps) {
             {props.notes && <div className="text-slate-500 italic">{props.notes}</div>}
           </div>
 
-          <div className="col-span-5 space-y-1.5 font-mono text-[10.5px]">
+          <div className="sm:col-span-5 space-y-1.5 font-mono text-[10.5px] order-1 sm:order-2">
             <div className="flex justify-between text-slate-600">
               <span>Total HT</span>
               <span className="font-semibold text-slate-900">{formatTnd(totals.totalHtMillimes)}</span>
@@ -246,7 +246,7 @@ export default function InvoicePreviewA4(props: PreviewProps) {
         </div>
 
         {/* Footer */}
-        <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-[9.5px] text-slate-400">
+        <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[9.5px] text-slate-400">
           <span>
             {props.company?.raisonSociale || "EDUGO"} · MF {props.company?.matriculeFiscal} · Conforme Loi
             de Finances Tunisie

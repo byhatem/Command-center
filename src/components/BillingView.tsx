@@ -236,6 +236,7 @@ export default function BillingView({
 
   // Modals
   const [showCreate, setShowCreate] = useState(false);
+  const [builderMobileTab, setBuilderMobileTab] = useState<"form" | "preview">("form");
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
   const [editingNumero, setEditingNumero] = useState<string>("");
   const [previewInv, setPreviewInv] = useState<InvoiceRecord | null>(null);
@@ -1762,13 +1763,13 @@ export default function BillingView({
       {previewInv && (
         <div
           onClick={() => setPreviewInv(null)}
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl max-h-[92vh] overflow-y-auto custom-scroll space-y-3"
+            className="w-full max-w-3xl max-h-[94vh] overflow-y-auto custom-scroll space-y-2.5 sm:space-y-3"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl border border-slate-700 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-slate-700 text-xs">
               <div className="font-bold flex items-center gap-2">
                 <Eye className="w-4 h-4 text-blue-400" /> Mode Preview A4 — {previewInv.numero}
               </div>
@@ -1812,32 +1813,56 @@ export default function BillingView({
 
       {/* ==================== MODAL: SPLIT-SCREEN BUILDER (CREATE OR EDIT DRAFT!) ==================== */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[1340px] max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[1340px] h-[95vh] max-h-[95vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-xs sm:text-sm font-bold truncate">
                   {editingInvoiceId
-                    ? `Édition Brouillon ${editingNumero} — Prévisualisation A4`
-                    : "Création Devis / BC / Facture — Prévisualisation A4 Temps Réel"}
+                    ? `Édition Brouillon ${editingNumero}`
+                    : "Création Devis / BC / Facture — Preview A4"}
                 </h2>
-                <p className="text-[11px] text-slate-500">
+                <p className="hidden sm:block text-[11px] text-slate-500">
                   Sélectionnez une école CRM, ajoutez vos offres catalogue et ajustez les dates d&apos;émission/échéance.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="lg:hidden inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-950 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setBuilderMobileTab("form")}
+                    className={`px-2.5 py-1 rounded-md font-semibold ${
+                      builderMobileTab === "form" ? "bg-blue-600 text-white" : "text-slate-500"
+                    }`}
+                  >
+                    Formulaire
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBuilderMobileTab("preview")}
+                    className={`px-2.5 py-1 rounded-md font-semibold ${
+                      builderMobileTab === "preview" ? "bg-blue-600 text-white" : "text-slate-500"
+                    }`}
+                  >
+                    Aperçu A4
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCreate(false)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
               <form
                 onSubmit={submitDocument}
-                className="lg:col-span-6 p-5 space-y-3.5 overflow-y-auto custom-scroll text-xs border-r border-slate-200 dark:border-slate-800"
+                className={`${
+                  builderMobileTab === "preview" ? "hidden lg:block" : "block"
+                } lg:col-span-6 p-3.5 sm:p-5 space-y-3.5 overflow-y-auto custom-scroll text-xs lg:border-r border-slate-200 dark:border-slate-800`}
               >
                 {error && <div className="p-2.5 rounded-lg bg-rose-500/15 text-rose-500 font-semibold">{error}</div>}
 
@@ -1875,7 +1900,7 @@ export default function BillingView({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label className="text-[10px] text-slate-500">Type</label>
                     <select
@@ -1958,7 +1983,7 @@ export default function BillingView({
                 <div className="space-y-2">
                   <div className="font-semibold text-slate-500">3. Lignes de prestations</div>
                   {lines.map((l, idx) => (
-                    <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                    <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-center p-2 sm:p-0 rounded-lg bg-slate-50 sm:bg-transparent dark:bg-slate-950/60 sm:dark:bg-transparent">
                       <input
                         required
                         placeholder="Désignation"
@@ -1966,7 +1991,7 @@ export default function BillingView({
                         onChange={(e) =>
                           setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, designation: e.target.value } : x)))
                         }
-                        className="col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
+                        className="col-span-2 sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
                       />
                       <input
                         type="number"
@@ -1976,7 +2001,7 @@ export default function BillingView({
                         onChange={(e) =>
                           setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, quantite: Number(e.target.value) } : x)))
                         }
-                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
+                        className="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
                       />
                       <input
                         type="number"
@@ -1988,14 +2013,14 @@ export default function BillingView({
                             arr.map((x, i) => (i === idx ? { ...x, prixUnitaireDinars: Number(e.target.value) } : x))
                           )
                         }
-                        className="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
+                        className="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
                       />
                       <select
                         value={l.tauxTva}
                         onChange={(e) =>
                           setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, tauxTva: Number(e.target.value) } : x)))
                         }
-                        className="col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
+                        className="sm:col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
                       >
                         <option value={19}>19%</option>
                         <option value={7}>7%</option>
@@ -2004,7 +2029,7 @@ export default function BillingView({
                       <button
                         type="button"
                         onClick={() => lines.length > 1 && setLines((arr) => arr.filter((_, i) => i !== idx))}
-                        className="col-span-1 text-center text-slate-400 hover:text-rose-500"
+                        className="sm:col-span-1 text-right sm:text-center text-slate-400 hover:text-rose-500 pr-1 sm:pr-0"
                       >
                         <Trash2 className="w-3.5 h-3.5 inline" />
                       </button>
@@ -2097,7 +2122,11 @@ export default function BillingView({
                 </div>
               </form>
 
-              <div className="lg:col-span-6 p-5 bg-slate-100 dark:bg-slate-950 overflow-y-auto custom-scroll">
+              <div
+                className={`${
+                  builderMobileTab === "form" ? "hidden lg:block" : "block"
+                } lg:col-span-6 p-3.5 sm:p-5 bg-slate-100 dark:bg-slate-950 overflow-y-auto custom-scroll`}
+              >
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
                     <Eye className="w-3.5 h-3.5 text-blue-500" /> Prévisualisation A4 Temps Réel
