@@ -169,6 +169,51 @@ export async function destroySession() {
   cookieStore.delete(SESSION_COOKIE);
 }
 
+const TRUSTED_DEVICE_COOKIE = "edugo_trusted_device";
+const TRUSTED_DEVICE_DAYS = 30;
+
+function signTrustedPayload(payload: string, secretAnchor: string): string {
+  const key = process.env.AUTH_SECRET || "edugo-dev-secret";
+  return crypto
+    .createHmac("sha256", `${key}:${secretAnchor.slice(0, 16)}`)
+    .update(payload)
+    .digest("hex");
+}
+
+export async function setTrustedDeviceCookie(userId: string, secretAnchor: string) {
+  const expiresAtMs = Date.now() + TRUSTED_DEVICE_DAYS * 24 * 3600 * 1000;
+  const payload = `${userId}.${expiresAtMs}`;
+  const sig = signTrustedPayload(payload, secretAnchor);
+  const cookieStore = await cookies();
+  cookieStore.set(TRUSTED_DEVICE_COOKIE, `${payload}.${sig}`, {
+    httpOnly: true,
+    secure: Boolean(process.env.VERCEL || process.env.FORCE_SECURE_COOKIE === "true"),
+    sameSite: "lax",
+    path: "/",
+    expires: new Date(expiresAtMs),
+  });
+}
+
+export async function isTrustedDevice(userId: string, secretAnchor: string): Promise<boolean> {
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(TRUSTED_DEVICE_COOKIE)?.value;
+    if (!raw) return false;
+    const parts = raw.split(".");
+    if (parts.length !== 3) return false;
+    const [cookieUserId, expStr, sig] = parts;
+    const expMs = Number(expStr);
+    if (cookieUserId !== userId || !Number.isFinite(expMs) || expMs < Date.now()) return false;
+    const expected = signTrustedPayload(`${cookieUserId}.${expStr}`, secretAnchor);
+    const a = Buffer.from(sig, "hex");
+    const b = Buffer.from(expected, "hex");
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
 export async function getCurrentUser() {
   const cookieStore = await cookies();
   const raw = cookieStore.get(SESSION_COOKIE)?.value;

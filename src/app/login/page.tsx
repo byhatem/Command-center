@@ -9,6 +9,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
+  const [trustDevice, setTrustDevice] = useState(true);
   const [requireTotp, setRequireTotp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -25,6 +26,7 @@ export default function LoginPage() {
           email,
           password,
           totpCode: requireTotp ? totpCode : undefined,
+          trustDevice: requireTotp ? trustDevice : undefined,
         }),
       });
       const data = await res.json();
@@ -111,6 +113,15 @@ export default function LoginPage() {
                 onChange={(e) => setTotpCode(e.target.value)}
                 className="w-full px-3.5 py-3 rounded-xl bg-slate-950 border border-emerald-500/50 text-center font-mono text-lg tracking-widest text-white focus:outline-none"
               />
+              <label className="flex items-center gap-2 pt-1 text-xs text-slate-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={trustDevice}
+                  onChange={(e) => setTrustDevice(e.target.checked)}
+                  className="rounded accent-emerald-500"
+                />
+                Faire confiance à cet appareil pendant 30 jours (ne plus demander le code 2FA)
+              </label>
             </div>
           )}
 

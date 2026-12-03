@@ -6,7 +6,9 @@ import {
   createSession,
   getClientIp,
   hashToken,
+  isTrustedDevice,
   logAudit,
+  setTrustedDeviceCookie,
   verifyPassword,
   verifyTotpCode,
 } from "@/lib/security";
@@ -15,6 +17,7 @@ const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   totpCode: z.string().optional(),
+  trustDevice: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
@@ -69,37 +72,45 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email ou mot de passe incorrect." }, { status: 401 });
     }
 
-    // 2FA TOTP verification if enabled
+    // 2FA TOTP verification if enabled (skipped if device is trusted for 30 days)
+    let usedTrustedDevice = false;
     if (user.totpEnabled && user.totpSecretEnc) {
-      const code = (parsed.data.totpCode || "").trim();
-      if (!code) {
-        return NextResponse.json({ requireTotp: true }, { status: 200 });
-      }
-
-      let totpOk = verifyTotpCode(code, user.totpSecretEnc);
-      if (!totpOk && user.backupCodesHash) {
-        const hashedList: string[] = JSON.parse(user.backupCodesHash);
-        const h = hashToken(code.toUpperCase());
-        const idx = hashedList.indexOf(h);
-        if (idx >= 0) {
-          totpOk = true;
-          hashedList.splice(idx, 1);
-          await prisma.user.update({
-            where: { id: user.id },
-            data: { backupCodesHash: JSON.stringify(hashedList) },
-          });
+      usedTrustedDevice = await isTrustedDevice(user.id, user.totpSecretEnc);
+      if (!usedTrustedDevice) {
+        const code = (parsed.data.totpCode || "").trim();
+        if (!code) {
+          return NextResponse.json({ requireTotp: true }, { status: 200 });
         }
-      }
 
-      if (!totpOk) {
-        await logAudit({
-          userId: user.id,
-          userEmail: user.email,
-          action: "LOGIN_2FA_FAILED",
-          entityType: "User",
-          entityId: user.id,
-        });
-        return NextResponse.json({ error: "Code 2FA invalide.", requireTotp: true }, { status: 401 });
+        let totpOk = verifyTotpCode(code, user.totpSecretEnc);
+        if (!totpOk && user.backupCodesHash) {
+          const hashedList: string[] = JSON.parse(user.backupCodesHash);
+          const h = hashToken(code.toUpperCase());
+          const idx = hashedList.indexOf(h);
+          if (idx >= 0) {
+            totpOk = true;
+            hashedList.splice(idx, 1);
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { backupCodesHash: JSON.stringify(hashedList) },
+            });
+          }
+        }
+
+        if (!totpOk) {
+          await logAudit({
+            userId: user.id,
+            userEmail: user.email,
+            action: "LOGIN_2FA_FAILED",
+            entityType: "User",
+            entityId: user.id,
+          });
+          return NextResponse.json({ error: "Code 2FA invalide.", requireTotp: true }, { status: 401 });
+        }
+
+        if (parsed.data.trustDevice) {
+          await setTrustedDeviceCookie(user.id, user.totpSecretEnc);
+        }
       }
     }
 
@@ -115,7 +126,7 @@ export async function POST(req: Request) {
       action: "LOGIN_SUCCESS",
       entityType: "User",
       entityId: user.id,
-      details: { totpUsed: user.totpEnabled },
+      details: { totpUsed: user.totpEnabled && !usedTrustedDevice, trustedDevice: usedTrustedDevice },
     });
 
     return NextResponse.json({
