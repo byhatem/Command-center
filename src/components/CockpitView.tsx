@@ -126,7 +126,7 @@ export default function CockpitView({
           <div className="mt-3 text-2xl font-bold font-mono tabular-nums tracking-tight text-[#141519] dark:text-white">
             {formatTndClient(data.finance.caFactureTtcMillimes)}
           </div>
-          <div className="mt-3 pt-3 border-t border-[#F0EFEA] dark:border-[#1E212B] flex items-center justify-between text-[11px] text-[#636670] dark:text-[#8A8E99] font-mono">
+          <div className="mt-3 pt-3 border-t border-[#F0EFEA] dark:border-[#1E212B] flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-[#636670] dark:text-[#8A8E99] font-mono">
             <span>
               Encaissé{" "}
               <strong className="text-[#0F766E] dark:text-teal-400">

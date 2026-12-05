@@ -67,7 +67,7 @@ export default function InvoicePreviewA4(props: PreviewProps) {
   const dt = props.dateEmission ? new Date(props.dateEmission) : new Date();
 
   return (
-    <div className="bg-white text-slate-900 rounded-xl shadow-lg border border-slate-200 overflow-hidden text-[11px] leading-relaxed select-text">
+    <div className="bg-white text-slate-900 rounded-xl shadow-lg border border-slate-200 overflow-hidden text-xs sm:text-[11px] leading-relaxed select-text">
       {/* Top Navy Bar */}
       <div className="h-2.5 bg-[#0f172a]" />
 
@@ -131,10 +131,10 @@ export default function InvoicePreviewA4(props: PreviewProps) {
           <div className="text-xs font-bold text-slate-900">
             {props.clientNom || "Sélectionnez ou saisissez un établissement..."}
           </div>
-          <div className="text-[10px] text-slate-600 font-mono">
+          <div className="text-[11px] sm:text-[10px] text-slate-600 font-mono break-words">
             Matricule Fiscal : {props.clientMf || "Non communiqué"} · Email : {props.clientEmail || "—"}
           </div>
-          <div className="text-[10px] text-slate-600">
+          <div className="text-[11px] sm:text-[10px] text-slate-600 break-words">
             Adresse : {props.clientAdresse || "—"}
           </div>
           {props.sourceNumero && (
@@ -144,8 +144,27 @@ export default function InvoicePreviewA4(props: PreviewProps) {
           )}
         </div>
 
-        {/* Lines Table */}
-        <div className="border border-slate-200 rounded-lg overflow-x-auto">
+        {/* Lines: Mobile Stacked Summary (< sm) */}
+        <div className="sm:hidden border border-slate-200 rounded-lg divide-y divide-slate-200 bg-slate-50/40">
+          {totals.lines.map((l, idx) => (
+            <div key={idx} className="p-2.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-semibold text-slate-900 text-xs break-words">{l.designation || "—"}</div>
+                <div className="text-[11px] font-mono text-slate-600">
+                  {l.quantite} × {formatTnd(l.prixUnitaireMillimes, false)} TND
+                  {l.remisePct > 0 ? ` · Rem. ${l.remisePct}%` : ""} · TVA {l.tauxTva}%
+                </div>
+              </div>
+              <div className="font-mono font-bold text-xs text-slate-900 shrink-0 text-right">
+                {formatTnd(l.totalHtMillimes, false)}
+                <div className="text-[9px] font-normal text-slate-500">TND HT</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Lines Table (sm+) */}
+        <div className="hidden sm:block border border-slate-200 rounded-lg overflow-x-auto">
           <table className="w-full min-w-[460px] text-left border-collapse">
             <thead>
               <tr className="bg-[#0f172a] text-white text-[10px]">

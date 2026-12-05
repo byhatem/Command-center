@@ -536,20 +536,20 @@ export default function CrmView({
   return (
     <div className="space-y-4">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
+        <div className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {toast}
         </div>
       )}
 
       {/* Filter Bar & Sub-view switcher */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-0.5 sm:pb-0">
             {[
-              { id: "", label: "Toutes les vagues (660)" },
-              { id: "V1", label: "Vague 1 · Prioritaires (170)" },
-              { id: "V2", label: "Vague 2 · Expansion 0 DT (461)" },
-              { id: "V3", label: "Vague 3 · Hors CNP (29)" },
+              { id: "", label: "Toutes (660)", fullLabel: "Toutes les vagues (660)" },
+              { id: "V1", label: "V1 · 170", fullLabel: "Vague 1 · Prioritaires (170)" },
+              { id: "V2", label: "V2 · 461", fullLabel: "Vague 2 · Expansion 0 DT (461)" },
+              { id: "V3", label: "V3 · 29", fullLabel: "Vague 3 · Hors CNP (29)" },
             ].map((w) => (
               <button
                 key={w.id}
@@ -557,13 +557,14 @@ export default function CrmView({
                   setVague(w.id);
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                className={`px-3 py-2 sm:py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition ${
                   vague === w.id
                     ? "bg-blue-600 text-white border-blue-600"
                     : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-400"
                 }`}
               >
-                {w.label}
+                <span className="sm:hidden">{w.label}</span>
+                <span className="hidden sm:inline">{w.fullLabel}</span>
               </button>
             ))}
           </div>
@@ -571,23 +572,23 @@ export default function CrmView({
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setShowCsvImport(true)}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1"
+              className="min-h-[38px] sm:min-h-0 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1"
             >
               <Upload className="w-3.5 h-3.5" /> Importer CSV
             </button>
             <button
               onClick={exportFilteredCsv}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1"
+              className="min-h-[38px] sm:min-h-0 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1"
             >
               <Download className="w-3.5 h-3.5" /> Exporter
             </button>
             <button
               onClick={() => setShowNewSchool(true)}
-              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1"
+              className="min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> Nouvelle École
             </button>
-            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950">
+            <div className="flex w-full sm:w-auto overflow-x-auto no-scrollbar sm:inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950">
               {[
                 { id: "list", label: "Liste", Icon: List },
                 { id: "kanban", label: "Kanban", Icon: Kanban },
@@ -604,7 +605,7 @@ export default function CrmView({
                     setSubView(id as "list" | "kanban" | "map" | "inbox");
                     if (id === "inbox") fetchInbox();
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+                  className={`flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition ${
                     subView === id
                       ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm"
                       : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
@@ -748,7 +749,118 @@ export default function CrmView({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Prospect Cards (< md) */}
+          <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            {loading ? (
+              <div className="py-10 text-center text-xs text-slate-400">Chargement des prospects...</div>
+            ) : (
+              items.map((s) => {
+                const waUrl = buildWhatsAppUrl(s);
+                const hasPhone = s.telephone && s.telephone !== "Non communiqué";
+                return (
+                  <div key={s.id} className="p-3.5 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(s.id)}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked ? [...prev, s.id] : prev.filter((id) => id !== s.id)
+                            )
+                          }
+                          className="w-4 h-4 shrink-0"
+                        />
+                        <span className="font-mono text-[11px] text-slate-400">{s.id}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            s.vague === "V1"
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : s.vague === "V2"
+                              ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                              : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                          }`}
+                        >
+                          {s.vague}
+                        </span>
+                      </div>
+                      <div className="font-mono text-right shrink-0">
+                        <span className="font-bold text-slate-900 dark:text-white">
+                          {formatTndClient(s.montantEstimeMillimes)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div onClick={() => openDetail(s.id)} className="cursor-pointer space-y-1">
+                      <div className="font-bold text-sm text-slate-900 dark:text-white leading-snug">
+                        {s.nom}
+                      </div>
+                      {s.nomArabe !== "Non communiqué" && (
+                        <div className="text-[11px] text-slate-500" dir="rtl">
+                          {s.nomArabe}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                          {s.gouvernorat} · {s.delegation}
+                        </span>
+                        {s.directeurFondateur !== "Non communiqué" && <span>· Dir: {s.directeurFondateur}</span>}
+                        {s.plateformeEleve === "Oui" && (
+                          <span className="text-sky-600 dark:text-sky-400 font-medium">💻 {s.plateformeDetail}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <select
+                        value={s.stage}
+                        onChange={(e) => moveStage(s.id, e.target.value)}
+                        className="flex-1 min-w-[140px] min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
+                      >
+                        {FUNNEL_STAGES.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.label}
+                          </option>
+                        ))}
+                      </select>
+                      {hasPhone && (
+                        <a
+                          href={`tel:${s.telephone.replace(/\s+/g, "")}`}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold inline-flex items-center gap-1"
+                        >
+                          <Phone className="w-3.5 h-3.5" /> Appeler
+                        </a>
+                      )}
+                      {waUrl && (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> WA
+                        </a>
+                      )}
+                      <button
+                        onClick={() => onBookAppointmentForSchool(s)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-violet-600/10 text-violet-600 font-semibold"
+                      >
+                        📅 RDV
+                      </button>
+                      <button
+                        onClick={() => onCreateInvoiceForSchool(s)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-600/10 text-blue-600 font-semibold"
+                      >
+                        + Devis
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
                 <tr>
@@ -874,7 +986,7 @@ export default function CrmView({
 
       {/* 2. KANBAN 7 STAGES VIEW */}
       {subView === "kanban" && (
-        <div className="flex gap-3 overflow-x-auto pb-4 custom-scroll">
+        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-4 custom-scroll">
           {FUNNEL_STAGES.map((st) => {
             const colItems = items.filter((i) => i.stage === st.id);
             const colTotal = colItems.reduce((acc, i) => acc + i.montantEstimeMillimes, 0);
@@ -886,7 +998,7 @@ export default function CrmView({
                   const id = e.dataTransfer.getData("schoolId");
                   if (id) moveStage(id, st.id);
                 }}
-                className="w-72 shrink-0 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 flex flex-col max-h-[680px]"
+                className="w-[84vw] sm:w-72 shrink-0 snap-center rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 flex flex-col max-h-[680px]"
               >
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-slate-800">
                   <div className="flex items-center gap-2">
@@ -923,6 +1035,20 @@ export default function CrmView({
                         <span>{s.gouvernorat}</span>
                         {s.plateformeEleve === "Oui" && <span className="text-sky-500 font-semibold">💻 Équipée</span>}
                       </div>
+                      <div className="pt-1" onClick={(e) => e.stopPropagation()}>
+                        <select
+                          aria-label="Déplacer vers étape"
+                          value={s.stage}
+                          onChange={(e) => moveStage(s.id, e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-[11px] font-semibold"
+                        >
+                          {FUNNEL_STAGES.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              → {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                   ))}
                   {colItems.length > 50 && (
@@ -941,7 +1067,7 @@ export default function CrmView({
       {subView === "map" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
           <div className="lg:col-span-7 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-3">
-            <svg viewBox="0 0 500 660" className="w-full max-w-[440px] h-[540px]">
+            <svg viewBox="0 0 500 660" className="w-full max-w-[440px] h-[320px] sm:h-[460px] lg:h-[540px]">
               {/* Simplified Tunisia silhouette */}
               <path
                 d="M159,66 L195,55 L245,42 L285,35 L302,48 L308,74 L335,76 L365,55 L384,65 L370,96 L342,112 L338,140 L356,162 L378,186 L376,216 L360,256 L336,288 L306,310 L300,340 L330,360 L374,368 L398,396 L416,422 L398,465 L365,505 L330,545 L292,598 L266,625 L244,580 L236,520 L216,470 L176,432 L120,390 L76,348 L92,310 L132,276 L142,232 L138,176 L142,126 Z"
@@ -1013,8 +1139,8 @@ export default function CrmView({
       {/* SLIDE-OVER EDITABLE SCHOOL DRAWER */}
       {selected && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full overflow-y-auto custom-scroll p-6 space-y-5 shadow-2xl border-l border-slate-200 dark:border-slate-800">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full overflow-y-auto custom-scroll p-4 sm:p-6 space-y-5 shadow-2xl border-l border-slate-200 dark:border-slate-800">
+            <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 flex items-start justify-between gap-3 py-2 pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{selected.id}</span>
@@ -1248,12 +1374,12 @@ export default function CrmView({
                   ))}
                 </div>
               )}
-              <form onSubmit={addContact} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                <input required placeholder="Nom contact" value={cNom} onChange={(e) => setCNom(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
-                <input placeholder="Rôle (ex: Proviseur)" value={cRole} onChange={(e) => setCRole(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
-                <input placeholder="Téléphone" value={cTel} onChange={(e) => setCTel(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono" />
-                <input placeholder="Email" value={cMail} onChange={(e) => setCMail(e.target.value)} className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
-                <button type="submit" className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white font-semibold">
+              <form onSubmit={addContact} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                <input required placeholder="Nom contact" value={cNom} onChange={(e) => setCNom(e.target.value)} className="px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                <input placeholder="Rôle (ex: Proviseur)" value={cRole} onChange={(e) => setCRole(e.target.value)} className="px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                <input placeholder="Téléphone" value={cTel} onChange={(e) => setCTel(e.target.value)} className="px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono" />
+                <input placeholder="Email" value={cMail} onChange={(e) => setCMail(e.target.value)} className="px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                <button type="submit" className="min-h-[38px] sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-600 text-white font-semibold">
                   + Contact
                 </button>
               </form>
@@ -1574,8 +1700,8 @@ export default function CrmView({
 
       {/* CSV IMPORT MODAL */}
       {showCsvImport && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <h2 className="text-base font-bold">Importer / Enrichir Écoles via CSV</h2>
               <button onClick={() => setShowCsvImport(false)}>
@@ -1629,10 +1755,10 @@ export default function CrmView({
 
       {/* ADD NEW SCHOOL MODAL */}
       {showNewSchool && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={createNewSchool}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-3 text-xs shadow-2xl"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <h2 className="text-base font-bold">Ajouter un Nouvel Établissement</h2>
@@ -1641,7 +1767,7 @@ export default function CrmView({
               </button>
             </div>
             <input required placeholder="Nom de l'école / collège / lycée *" value={nsNom} onChange={(e) => setNsNom(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select value={nsGov} onChange={(e) => setNsGov(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">
                 {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
@@ -1653,7 +1779,7 @@ export default function CrmView({
             </div>
             <input placeholder="Ville / Délégation" value={nsDel} onChange={(e) => setNsDel(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
             <input placeholder="Nom du Directeur / Fondateur" value={nsDir} onChange={(e) => setNsDir(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input placeholder="Téléphone (+216 ...)" value={nsTel} onChange={(e) => setNsTel(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono" />
               <input placeholder="Email" value={nsMail} onChange={(e) => setNsMail(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
             </div>

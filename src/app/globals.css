@@ -95,6 +95,22 @@
   background-size: 22px 22px;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (max-width: 767px) {
+  .edugo-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .edugo-shell select,
+  .edugo-shell textarea {
+    font-size: 16px;
+  }
+}
+
 .custom-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;

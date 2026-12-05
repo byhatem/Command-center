@@ -809,33 +809,35 @@ export default function BillingView({
   return (
     <div className="space-y-5">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
+        <div className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {toast}
         </div>
       )}
 
       {/* Top Sub-Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-white dark:bg-slate-900 text-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex overflow-x-auto no-scrollbar sm:inline-flex sm:flex-wrap rounded-xl border border-slate-200 dark:border-slate-800 p-1 bg-white dark:bg-slate-900 text-xs gap-1">
           {[
-            { id: "docs", label: `Devis, BC & Factures (${invoices.length})`, Icon: FileText },
-            { id: "packages", label: `Catalogue Offres (${packages.length})`, Icon: Package },
-            { id: "fiscal", label: `Dépenses & Déclaration TN`, Icon: Landmark },
-            { id: "contracts", label: `Contrats & Renouvellements (${contracts.length})`, Icon: CalendarClock },
-          ].map(({ id, label, Icon }) => (
+            { id: "docs", label: `Docs (${invoices.length})`, fullLabel: `Devis, BC & Factures (${invoices.length})`, Icon: FileText },
+            { id: "packages", label: `Offres (${packages.length})`, fullLabel: `Catalogue Offres (${packages.length})`, Icon: Package },
+            { id: "fiscal", label: `Dépenses & TN`, fullLabel: `Dépenses & Déclaration TN`, Icon: Landmark },
+            { id: "contracts", label: `Contrats (${contracts.length})`, fullLabel: `Contrats & Renouvellements (${contracts.length})`, Icon: CalendarClock },
+          ].map(({ id, label, fullLabel, Icon }) => (
             <button
               key={id}
               onClick={() => setSubTab(id as "docs" | "packages" | "fiscal" | "contracts")}
-              className={`px-3.5 py-2 rounded-lg font-semibold inline-flex items-center gap-1.5 transition ${
+              className={`px-3 py-2 rounded-lg font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition min-h-[38px] ${
                 subTab === id ? "bg-blue-600 text-white" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" /> {label}
+              <Icon className="w-3.5 h-3.5" />
+              <span className="sm:hidden">{label}</span>
+              <span className="hidden sm:inline">{fullLabel}</span>
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {subTab === "packages" ? (
             <button
               onClick={openNewPkgModal}
@@ -939,20 +941,364 @@ export default function BillingView({
                 <option value="ANNULEE">Annulée</option>
               </select>
             </div>
-            <div className="relative min-w-[220px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <div className="relative w-full sm:w-auto sm:min-w-[220px]">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
               <input
                 value={docSearch}
                 onChange={(e) => setDocSearch(e.target.value)}
                 placeholder="Rechercher n°, école, MF..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
+                className="w-full pl-8 pr-3 py-2 sm:py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
               />
             </div>
           </div>
 
-          {/* Documents Table */}
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div className="overflow-x-auto">
+          {/* Mobile Documents Cards (< md) */}
+          <div className="md:hidden space-y-3">
+            {visibleInvoices.length === 0 && (
+              <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
+                Aucun document trouvé. Cliquez sur « Créer avec Preview A4 ».
+              </div>
+            )}
+            {visibleInvoices.map((inv) => {
+              const netDu = Math.max(0, inv.netAPayerMillimes - inv.rsMontantMillimes);
+              const reste = Math.max(0, netDu - inv.montantPayeMillimes);
+              const paidPct = netDu > 0 ? Math.min(100, Math.round((inv.montantPayeMillimes / netDu) * 100)) : 0;
+              const overdue =
+                inv.type === "FACTURE" &&
+                inv.statut !== "PAYEE" &&
+                inv.statut !== "ANNULEE" &&
+                inv.dateEcheance &&
+                new Date(inv.dateEcheance) < new Date();
+              const pendingChecks = (inv.payments || []).filter((p) => p.statut === "EN_ATTENTE").length;
+              const waUrl = buildInvoiceWhatsApp(inv);
+
+              return (
+                <div
+                  key={inv.id}
+                  className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-sm flex items-center gap-1.5">
+                        {inv.locked && <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
+                        <span className="truncate">{inv.numero}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        Émis {new Date(inv.dateEmission).toLocaleDateString("fr-TN")}
+                        {inv.dateEcheance && (
+                          <span className={overdue ? "text-rose-500 font-bold" : ""}>
+                            {" · "}Éch. {new Date(inv.dateEcheance).toLocaleDateString("fr-TN")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0">
+                      {inv.type === "DEVIS" || inv.type === "BC" ? (
+                        <select
+                          value={inv.statut}
+                          onChange={(e) => runAction(inv.id, "SET_STATUS", { statut: e.target.value })}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border bg-transparent ${
+                            inv.statut === "ACCEPTEE"
+                              ? "border-emerald-500/40 text-emerald-600"
+                              : inv.statut === "REFUSEE" || inv.statut === "EXPIREE"
+                              ? "border-rose-500/40 text-rose-600"
+                              : inv.statut === "ENVOYEE"
+                              ? "border-blue-500/40 text-blue-600"
+                              : "border-slate-300 dark:border-slate-700 text-slate-500"
+                          }`}
+                        >
+                          <option value="BROUILLON">BROUILLON</option>
+                          <option value="ENVOYEE">ENVOYÉ</option>
+                          <option value="ACCEPTEE">ACCEPTÉ</option>
+                          <option value="REFUSEE">REFUSÉ</option>
+                          <option value="EXPIREE">EXPIRÉ</option>
+                        </select>
+                      ) : (
+                        <span
+                          className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            inv.statut === "PAYEE"
+                              ? "bg-emerald-500/15 text-emerald-600"
+                              : inv.statut === "PARTIELLE"
+                              ? "bg-amber-500/15 text-amber-600"
+                              : inv.statut === "ANNULEE"
+                              ? "bg-rose-500/15 text-rose-600"
+                              : inv.statut === "EMISE"
+                              ? "bg-blue-500/15 text-blue-600"
+                              : "bg-slate-200 dark:bg-slate-800 text-slate-600"
+                          }`}
+                        >
+                          {inv.statut}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-start justify-between gap-3 pt-1">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-slate-900 dark:text-white break-words">
+                        {inv.clientNom}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-mono break-all">
+                        {inv.clientMf || "MF non renseigné"}
+                        {inv.rsMontantMillimes > 0 && ` · RS ${inv.rsTaux}% (${formatTndClient(inv.rsMontantMillimes)})`}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono shrink-0">
+                      <div className="text-sm font-black text-slate-900 dark:text-white">
+                        {formatTndClient(inv.netAPayerMillimes)}
+                      </div>
+                      <div className="text-[11px] text-slate-400">HT {formatTndClient(inv.totalHtMillimes)}</div>
+                    </div>
+                  </div>
+
+                  {inv.type === "FACTURE" && (
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                      <div className="flex justify-between text-[11px] font-mono">
+                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                          Payé : {formatTndClient(inv.montantPayeMillimes)} ({paidPct}%)
+                        </span>
+                        {reste > 0 && <span className="text-amber-600">Reste {formatTndClient(reste)}</span>}
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${paidPct}%` }} />
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                        <span>{(inv.payments || []).length} tranche(s)</span>
+                        {pendingChecks > 0 && <span className="text-amber-600 font-semibold">{pendingChecks} en attente</span>}
+                        {overdue && (
+                          <span className="text-rose-600 font-bold inline-flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" /> En retard
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                      onClick={() => setPreviewInv(inv)}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Aperçu
+                    </button>
+                    <a
+                      href={`/api/invoices/${inv.id}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" /> PDF
+                    </a>
+                    {inv.type === "FACTURE" && inv.statut !== "ANNULEE" && (
+                      <button
+                        onClick={() => openPaymentModal(inv)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" /> Règlements
+                      </button>
+                    )}
+                    {!inv.locked && (
+                      <button
+                        onClick={() => openEditDraft(inv)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-blue-200 dark:border-blue-800 text-blue-600 font-semibold inline-flex items-center gap-1"
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> Modifier
+                      </button>
+                    )}
+                    <a
+                      href={buildInvoiceSendMailto(inv)}
+                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-blue-600 inline-flex items-center gap-1 font-semibold"
+                    >
+                      <Mail className="w-3.5 h-3.5" /> Email
+                    </a>
+                    {waUrl && (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 text-emerald-600 inline-flex items-center gap-1 font-semibold"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </a>
+                    )}
+                    <button
+                      onClick={() => runAction(inv.id, "DUPLICATE")}
+                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Dupliquer
+                    </button>
+                    {inv.type === "DEVIS" && (
+                      <button
+                        onClick={() => runAction(inv.id, "CONVERT_TO_BC")}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 font-semibold inline-flex items-center gap-1"
+                      >
+                        <ArrowRight className="w-3.5 h-3.5" /> BC
+                      </button>
+                    )}
+                    {(inv.type === "DEVIS" || inv.type === "BC") && (
+                      <button
+                        onClick={() => runAction(inv.id, "CONVERT_TO_FACTURE")}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-blue-500/10 text-blue-600 font-semibold"
+                      >
+                        → Facture
+                      </button>
+                    )}
+                    {!inv.locked && inv.type === "FACTURE" && (
+                      <button
+                        onClick={() => runAction(inv.id, "VALIDATE")}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold"
+                      >
+                        Valider
+                      </button>
+                    )}
+                    {(inv.type === "FACTURE" || inv.type === "AVOIR") && (
+                      <a
+                        href={`/api/invoices/${inv.id}/teif`}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-mono inline-flex items-center"
+                      >
+                        TEIF
+                      </a>
+                    )}
+                    {inv.type === "FACTURE" && inv.rsMontantMillimes > 0 && (
+                      <button
+                        onClick={() => {
+                          setRsEditInv(inv);
+                          setTejInput(inv.rsCertificatTejNum || "");
+                          setRefPayInput(inv.referencePaiement || "");
+                        }}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold"
+                      >
+                        Certificat Tej
+                      </button>
+                    )}
+                    {inv.locked && inv.type === "FACTURE" && inv.statut !== "ANNULEE" && (
+                      <button
+                        onClick={() => runAction(inv.id, "CREATE_AVOIR")}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 font-semibold inline-flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" /> Avoir
+                      </button>
+                    )}
+                    {!inv.locked && (
+                      <button
+                        onClick={() => deleteDraft(inv.id)}
+                        className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Suppr.
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Documents Table (Desktop md+) */}
+          <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            {/* Mobile Contracts Cards (< md) */}
+          <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            {contracts.length === 0 && (
+              <div className="p-6 text-center text-xs text-slate-500">
+                Aucune école au statut SIGNÉ pour le moment. Passez une école en « Signé » dans le CRM pour piloter son renouvellement ici.
+              </div>
+            )}
+            {contracts.map((c) => {
+              const daysLeft = c.contratFin
+                ? Math.ceil((new Date(c.contratFin).getTime() - Date.now()) / 86400000)
+                : null;
+              return (
+                <div key={c.id} className="p-4 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm">{c.nom}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {c.gouvernorat} · {c.nbElevesNum} élèves · {c.offreCible}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono shrink-0">
+                      <div className="font-bold text-sm">{formatTndClient(c.montantEstimeMillimes)}</div>
+                      {daysLeft !== null && daysLeft <= 45 && (
+                        <span
+                          className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            daysLeft < 0 ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-600"
+                          }`}
+                        >
+                          {daysLeft < 0 ? `Expiré (${Math.abs(daysLeft)}j)` : `J-${daysLeft}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-0.5">Début contrat</label>
+                      <input
+                        type="date"
+                        defaultValue={c.contratDebut ? toDateInput(c.contratDebut) : ""}
+                        onBlur={(e) =>
+                          updateContractDates(c.id, e.target.value, c.contratFin ? toDateInput(c.contratFin) : "", c.renouvellementAuto)
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-0.5">Fin / Renouvellement</label>
+                      <input
+                        type="date"
+                        defaultValue={c.contratFin ? toDateInput(c.contratFin) : ""}
+                        onBlur={(e) =>
+                          updateContractDates(c.id, c.contratDebut ? toDateInput(c.contratDebut) : "", e.target.value, c.renouvellementAuto)
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={c.renouvellementAuto}
+                        onChange={(e) =>
+                          updateContractDates(
+                            c.id,
+                            c.contratDebut ? toDateInput(c.contratDebut) : "",
+                            c.contratFin ? toDateInput(c.contratFin) : "",
+                            e.target.checked
+                          )
+                        }
+                      />
+                      Renouvellement tacite
+                    </label>
+                    <button
+                      onClick={() => {
+                        openNewBuilder();
+                        setDocType("FACTURE");
+                        applySchoolToBuilder(c);
+                        setLines([
+                          {
+                            designation: `Renouvellement Annuel Licence EDUGO — ${c.nom} (${c.nbElevesNum} élèves)`,
+                            quantite: c.offreCible === "PILOTE" ? 1 : c.nbElevesNum,
+                            prixUnitaireDinars:
+                              c.offreCible === "PILOTE"
+                                ? 3500
+                                : Math.round(c.montantEstimeMillimes / Math.max(1, c.nbElevesNum)) / 1000,
+                            remisePct: 0,
+                            tauxTva: settings?.tvaDefaut ?? 19,
+                          },
+                        ]);
+                        setSubTab("docs");
+                      }}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                    >
+                      Facturer Renouvellement
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
                   <tr>
@@ -1286,7 +1632,7 @@ export default function BillingView({
                 Synthèse TVA collectée / déductible, Timbre fiscal (1,000 TND/facture), Retenues à la source et Marge Nette HT.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <label className="text-slate-500 font-semibold">Période :</label>
               <input
                 type="month"
@@ -1350,9 +1696,179 @@ export default function BillingView({
             </div>
           )}
 
-          {/* Expenses Table */}
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div className="overflow-x-auto">
+          {/* Expenses Mobile Cards (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {expenses.length === 0 && (
+              <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
+                Aucune dépense enregistrée sur cette période.
+              </div>
+            )}
+            {expenses.map((ex) => (
+              <div
+                key={ex.id}
+                className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm truncate">{ex.fournisseur}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(ex.dateDepense).toLocaleDateString("fr-TN")} ·{" "}
+                      {EXPENSE_CATS.find((c) => c.id === ex.categorie)?.label || ex.categorie}
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      await fetch("/api/expenses", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: ex.id, statut: ex.statut === "PAYEE" ? "A_PAYER" : "PAYEE" }),
+                      });
+                      loadData();
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                      ex.statut === "PAYEE"
+                        ? "bg-emerald-500/15 text-emerald-600"
+                        : "bg-amber-500/15 text-amber-600"
+                    }`}
+                  >
+                    {ex.statut}
+                  </button>
+                </div>
+                <div className="text-slate-600 dark:text-slate-300 break-words">{ex.description}</div>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 font-mono text-[11px]">
+                  <div>
+                    <div className="text-slate-400">HT</div>
+                    <div>{formatTndClient(ex.montantHtMillimes)}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400">TVA Déd.</div>
+                    <div className="text-emerald-600">{formatTndClient(ex.montantTvaMillimes)}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-slate-400">TTC</div>
+                    <div className="font-bold">{formatTndClient(ex.montantTtcMillimes)}</div>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    onClick={async () => {
+                      await fetch(`/api/expenses?id=${ex.id}`, { method: "DELETE" });
+                      loadData();
+                    }}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg text-rose-500 hover:bg-rose-500/10 inline-flex items-center gap-1 font-semibold"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Expenses Table (Desktop md+) */}
+          <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            {/* Mobile Contracts Cards (< md) */}
+          <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            {contracts.length === 0 && (
+              <div className="p-6 text-center text-xs text-slate-500">
+                Aucune école au statut SIGNÉ pour le moment. Passez une école en « Signé » dans le CRM pour piloter son renouvellement ici.
+              </div>
+            )}
+            {contracts.map((c) => {
+              const daysLeft = c.contratFin
+                ? Math.ceil((new Date(c.contratFin).getTime() - Date.now()) / 86400000)
+                : null;
+              return (
+                <div key={c.id} className="p-4 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm">{c.nom}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {c.gouvernorat} · {c.nbElevesNum} élèves · {c.offreCible}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono shrink-0">
+                      <div className="font-bold text-sm">{formatTndClient(c.montantEstimeMillimes)}</div>
+                      {daysLeft !== null && daysLeft <= 45 && (
+                        <span
+                          className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            daysLeft < 0 ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-600"
+                          }`}
+                        >
+                          {daysLeft < 0 ? `Expiré (${Math.abs(daysLeft)}j)` : `J-${daysLeft}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-0.5">Début contrat</label>
+                      <input
+                        type="date"
+                        defaultValue={c.contratDebut ? toDateInput(c.contratDebut) : ""}
+                        onBlur={(e) =>
+                          updateContractDates(c.id, e.target.value, c.contratFin ? toDateInput(c.contratFin) : "", c.renouvellementAuto)
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-0.5">Fin / Renouvellement</label>
+                      <input
+                        type="date"
+                        defaultValue={c.contratFin ? toDateInput(c.contratFin) : ""}
+                        onBlur={(e) =>
+                          updateContractDates(c.id, c.contratDebut ? toDateInput(c.contratDebut) : "", e.target.value, c.renouvellementAuto)
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={c.renouvellementAuto}
+                        onChange={(e) =>
+                          updateContractDates(
+                            c.id,
+                            c.contratDebut ? toDateInput(c.contratDebut) : "",
+                            c.contratFin ? toDateInput(c.contratFin) : "",
+                            e.target.checked
+                          )
+                        }
+                      />
+                      Renouvellement tacite
+                    </label>
+                    <button
+                      onClick={() => {
+                        openNewBuilder();
+                        setDocType("FACTURE");
+                        applySchoolToBuilder(c);
+                        setLines([
+                          {
+                            designation: `Renouvellement Annuel Licence EDUGO — ${c.nom} (${c.nbElevesNum} élèves)`,
+                            quantite: c.offreCible === "PILOTE" ? 1 : c.nbElevesNum,
+                            prixUnitaireDinars:
+                              c.offreCible === "PILOTE"
+                                ? 3500
+                                : Math.round(c.montantEstimeMillimes / Math.max(1, c.nbElevesNum)) / 1000,
+                            remisePct: 0,
+                            tauxTva: settings?.tvaDefaut ?? 19,
+                          },
+                        ]);
+                        setSubTab("docs");
+                      }}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                    >
+                      Facturer Renouvellement
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
                   <tr>
@@ -1440,7 +1956,109 @@ export default function BillingView({
               </p>
             </div>
           </div>
-          <div className="overflow-x-auto">
+          {/* Mobile Contracts Cards (< md) */}
+          <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            {contracts.length === 0 && (
+              <div className="p-6 text-center text-xs text-slate-500">
+                Aucune école au statut SIGNÉ pour le moment. Passez une école en « Signé » dans le CRM pour piloter son renouvellement ici.
+              </div>
+            )}
+            {contracts.map((c) => {
+              const daysLeft = c.contratFin
+                ? Math.ceil((new Date(c.contratFin).getTime() - Date.now()) / 86400000)
+                : null;
+              return (
+                <div key={c.id} className="p-4 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm">{c.nom}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {c.gouvernorat} · {c.nbElevesNum} élèves · {c.offreCible}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono shrink-0">
+                      <div className="font-bold text-sm">{formatTndClient(c.montantEstimeMillimes)}</div>
+                      {daysLeft !== null && daysLeft <= 45 && (
+                        <span
+                          className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            daysLeft < 0 ? "bg-rose-500/15 text-rose-600" : "bg-amber-500/15 text-amber-600"
+                          }`}
+                        >
+                          {daysLeft < 0 ? `Expiré (${Math.abs(daysLeft)}j)` : `J-${daysLeft}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-0.5">Début contrat</label>
+                      <input
+                        type="date"
+                        defaultValue={c.contratDebut ? toDateInput(c.contratDebut) : ""}
+                        onBlur={(e) =>
+                          updateContractDates(c.id, e.target.value, c.contratFin ? toDateInput(c.contratFin) : "", c.renouvellementAuto)
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500 block mb-0.5">Fin / Renouvellement</label>
+                      <input
+                        type="date"
+                        defaultValue={c.contratFin ? toDateInput(c.contratFin) : ""}
+                        onBlur={(e) =>
+                          updateContractDates(c.id, c.contratDebut ? toDateInput(c.contratDebut) : "", e.target.value, c.renouvellementAuto)
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={c.renouvellementAuto}
+                        onChange={(e) =>
+                          updateContractDates(
+                            c.id,
+                            c.contratDebut ? toDateInput(c.contratDebut) : "",
+                            c.contratFin ? toDateInput(c.contratFin) : "",
+                            e.target.checked
+                          )
+                        }
+                      />
+                      Renouvellement tacite
+                    </label>
+                    <button
+                      onClick={() => {
+                        openNewBuilder();
+                        setDocType("FACTURE");
+                        applySchoolToBuilder(c);
+                        setLines([
+                          {
+                            designation: `Renouvellement Annuel Licence EDUGO — ${c.nom} (${c.nbElevesNum} élèves)`,
+                            quantite: c.offreCible === "PILOTE" ? 1 : c.nbElevesNum,
+                            prixUnitaireDinars:
+                              c.offreCible === "PILOTE"
+                                ? 3500
+                                : Math.round(c.montantEstimeMillimes / Math.max(1, c.nbElevesNum)) / 1000,
+                            remisePct: 0,
+                            tauxTva: settings?.tvaDefaut ?? 19,
+                          },
+                        ]);
+                        setSubTab("docs");
+                      }}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                    >
+                      Facturer Renouvellement
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
                 <tr>
@@ -1559,11 +2177,11 @@ export default function BillingView({
       {payModalInv && (
         <div
           onClick={() => setPayModalInv(null)}
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-5 text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-5 text-xs"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1813,8 +2431,8 @@ export default function BillingView({
 
       {/* ==================== MODAL: SPLIT-SCREEN BUILDER (CREATE OR EDIT DRAFT!) ==================== */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[1340px] h-[95vh] max-h-[95vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[1340px] h-[95dvh] max-h-[95dvh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="text-xs sm:text-sm font-bold truncate">
@@ -1862,7 +2480,7 @@ export default function BillingView({
                 onSubmit={submitDocument}
                 className={`${
                   builderMobileTab === "preview" ? "hidden lg:block" : "block"
-                } lg:col-span-6 p-3.5 sm:p-5 space-y-3.5 overflow-y-auto custom-scroll text-xs lg:border-r border-slate-200 dark:border-slate-800`}
+                } lg:col-span-6 h-full min-h-0 p-3.5 sm:p-5 space-y-3.5 overflow-y-auto custom-scroll text-xs lg:border-r border-slate-200 dark:border-slate-800`}
               >
                 {error && <div className="p-2.5 rounded-lg bg-rose-500/15 text-rose-500 font-semibold">{error}</div>}
 
@@ -1983,56 +2601,71 @@ export default function BillingView({
                 <div className="space-y-2">
                   <div className="font-semibold text-slate-500">3. Lignes de prestations</div>
                   {lines.map((l, idx) => (
-                    <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-center p-2 sm:p-0 rounded-lg bg-slate-50 sm:bg-transparent dark:bg-slate-950/60 sm:dark:bg-transparent">
-                      <input
-                        required
-                        placeholder="Désignation"
-                        value={l.designation}
-                        onChange={(e) =>
-                          setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, designation: e.target.value } : x)))
-                        }
-                        className="col-span-2 sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
-                      />
-                      <input
-                        type="number"
-                        step="1"
-                        min="1"
-                        value={l.quantite}
-                        onChange={(e) =>
-                          setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, quantite: Number(e.target.value) } : x)))
-                        }
-                        className="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
-                      />
-                      <input
-                        type="number"
-                        step="0.001"
-                        min="0"
-                        value={l.prixUnitaireDinars}
-                        onChange={(e) =>
-                          setLines((arr) =>
-                            arr.map((x, i) => (i === idx ? { ...x, prixUnitaireDinars: Number(e.target.value) } : x))
-                          )
-                        }
-                        className="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
-                      />
-                      <select
-                        value={l.tauxTva}
-                        onChange={(e) =>
-                          setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, tauxTva: Number(e.target.value) } : x)))
-                        }
-                        className="sm:col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
-                      >
-                        <option value={19}>19%</option>
-                        <option value={7}>7%</option>
-                        <option value={0}>0%</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => lines.length > 1 && setLines((arr) => arr.filter((_, i) => i !== idx))}
-                        className="sm:col-span-1 text-right sm:text-center text-slate-400 hover:text-rose-500 pr-1 sm:pr-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 inline" />
-                      </button>
+                    <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 sm:gap-1.5 items-end sm:items-center p-2.5 sm:p-0 rounded-xl bg-slate-50 sm:bg-transparent dark:bg-slate-950/60 sm:dark:bg-transparent border border-slate-200/70 dark:border-slate-800 sm:border-0">
+                      <div className="col-span-2 sm:col-span-5">
+                        <label className="sm:hidden text-[11px] text-slate-500 block mb-0.5">Désignation</label>
+                        <input
+                          required
+                          placeholder="Désignation"
+                          value={l.designation}
+                          onChange={(e) =>
+                            setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, designation: e.target.value } : x)))
+                          }
+                          className="w-full px-2.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white sm:bg-transparent dark:bg-slate-900 sm:dark:bg-transparent"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="sm:hidden text-[11px] text-slate-500 block mb-0.5">Quantité</label>
+                        <input
+                          type="number"
+                          step="1"
+                          min="1"
+                          value={l.quantite}
+                          onChange={(e) =>
+                            setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, quantite: Number(e.target.value) } : x)))
+                          }
+                          className="w-full px-2 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white sm:bg-transparent dark:bg-slate-900 sm:dark:bg-transparent font-mono"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="sm:hidden text-[11px] text-slate-500 block mb-0.5">P.U. HT (DT)</label>
+                        <input
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          value={l.prixUnitaireDinars}
+                          onChange={(e) =>
+                            setLines((arr) =>
+                              arr.map((x, i) => (i === idx ? { ...x, prixUnitaireDinars: Number(e.target.value) } : x))
+                            )
+                          }
+                          className="w-full px-2 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white sm:bg-transparent dark:bg-slate-900 sm:dark:bg-transparent font-mono"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="sm:hidden text-[11px] text-slate-500 block mb-0.5">TVA</label>
+                        <select
+                          value={l.tauxTva}
+                          onChange={(e) =>
+                            setLines((arr) => arr.map((x, i) => (i === idx ? { ...x, tauxTva: Number(e.target.value) } : x)))
+                          }
+                          className="w-full px-2 sm:px-1.5 py-2 sm:py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white sm:bg-transparent dark:bg-slate-900 sm:dark:bg-transparent"
+                        >
+                          <option value={19}>19%</option>
+                          <option value={7}>7%</option>
+                          <option value={0}>0%</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-1 flex justify-end sm:justify-center">
+                        <button
+                          type="button"
+                          onClick={() => lines.length > 1 && setLines((arr) => arr.filter((_, i) => i !== idx))}
+                          className="min-h-[38px] sm:min-h-0 px-2.5 sm:px-0 py-1.5 sm:py-0 rounded-lg border border-rose-200 sm:border-0 dark:border-rose-900 text-rose-500 hover:bg-rose-500/10 inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 inline" />
+                          <span className="sm:hidden text-[11px]">Retirer</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                   <button
@@ -2050,7 +2683,7 @@ export default function BillingView({
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <select
                       value={modePaiement}
                       onChange={(e) => setModePaiement(e.target.value)}
@@ -2084,7 +2717,7 @@ export default function BillingView({
                     Exonération / Suspension de TVA (avec Attestation fiscale)
                   </label>
                   {exonerationTva && (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         placeholder="N° Attestation Suspension TVA"
                         value={attNum}
@@ -2125,7 +2758,7 @@ export default function BillingView({
               <div
                 className={`${
                   builderMobileTab === "form" ? "hidden lg:block" : "block"
-                } lg:col-span-6 p-3.5 sm:p-5 bg-slate-100 dark:bg-slate-950 overflow-y-auto custom-scroll`}
+                } lg:col-span-6 h-full min-h-0 p-3 sm:p-5 bg-slate-100 dark:bg-slate-950 overflow-y-auto custom-scroll`}
               >
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
@@ -2167,15 +2800,15 @@ export default function BillingView({
 
       {/* ==================== MODAL: NEW / EDIT CATALOG PACKAGE ==================== */}
       {showPkgModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={savePackage}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-3 text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs"
           >
             <h2 className="text-base font-bold">
               {editingPkgId ? `Modifier le Package ${pCode}` : "Créer une Offre / Package Commercial"}
             </h2>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 required
                 disabled={Boolean(editingPkgId)}
@@ -2203,7 +2836,7 @@ export default function BillingView({
               onChange={(e) => setPNom(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
                 <label className="text-[10px] text-slate-500">Prix HT (TND)</label>
                 <input
@@ -2243,7 +2876,7 @@ export default function BillingView({
               onChange={(e) => setPDesc(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
             />
-            <div className="flex justify-between items-center pt-2">
+            <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
               <select
                 value={pVague}
                 onChange={(e) => setPVague(e.target.value)}
@@ -2273,13 +2906,13 @@ export default function BillingView({
 
       {/* ==================== MODAL: NEW EXPENSE ==================== */}
       {showNewExpense && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={createExpense}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-3 text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs"
           >
             <h2 className="text-base font-bold">Ajouter une Dépense / Facture Fournisseur</h2>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 required
                 placeholder="Fournisseur *"
@@ -2318,7 +2951,7 @@ export default function BillingView({
               onChange={(e) => setExDesc(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
             />
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
               <div>
                 <label className="text-[10px] text-slate-500">Montant HT (DT)</label>
                 <input
@@ -2363,7 +2996,7 @@ export default function BillingView({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select
                 value={exStatut}
                 onChange={(e) => setExStatut(e.target.value as "PAYEE" | "A_PAYER")}
@@ -2397,7 +3030,7 @@ export default function BillingView({
 
       {/* ==================== MODAL: TEJ RS ==================== */}
       {rsEditInv && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -2414,7 +3047,7 @@ export default function BillingView({
               notify("Certificat RS Tej sauvegardé !");
               loadData();
             }}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-3 text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs"
           >
             <h2 className="text-base font-bold">Certificat Retenue à la Source (Tej) — {rsEditInv.numero}</h2>
             <p className="text-slate-500">
@@ -2450,13 +3083,13 @@ export default function BillingView({
 
       {/* ==================== MODAL: COMPANY SETTINGS & LOGO ==================== */}
       {showSettings && settings && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={saveFiscalSettings}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl p-6 space-y-3 text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs"
           >
             <h2 className="text-base font-bold">Paramètres Société, Logo &amp; Loi de Finances Tunisie</h2>
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 {settings.logoDataUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

@@ -53,7 +53,9 @@ export default function ProjectView() {
   const [schoolQuery, setSchoolQuery] = useState("");
   const [schoolMatches, setSchoolMatches] = useState<Array<{ id: string; nom: string; gouvernorat: string }>>([]);
   const [selectedSchoolName, setSelectedSchoolName] = useState("");
+  const [mobileStage, setMobileStage] = useState("");
   const [toast, setToast] = useState("");
+  const activeMobileStage = mobileStage || TASK_STATUSES[0]?.id || "";
 
   const notify = (m: string) => {
     setToast(m);
@@ -186,17 +188,17 @@ export default function ProjectView() {
   return (
     <div className="space-y-4">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
+        <div className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {toast}
         </div>
       )}
 
       {/* Header + Filters + View Switcher */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-0.5 sm:pb-0">
           <button
             onClick={() => setAxeFilter("")}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${
+            className={`px-3 py-2 sm:py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
               axeFilter === "" ? "bg-slate-900 dark:bg-blue-600 text-white border-transparent" : "border-slate-200 dark:border-slate-800"
             }`}
           >
@@ -206,7 +208,7 @@ export default function ProjectView() {
             <button
               key={a.id}
               onClick={() => setAxeFilter(a.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${
+              className={`px-3 py-2 sm:py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
                 axeFilter === a.id ? "bg-blue-600 text-white border-blue-600" : "border-slate-200 dark:border-slate-800"
               }`}
             >
@@ -216,10 +218,10 @@ export default function ProjectView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950 text-xs">
+          <div className="flex w-full sm:w-auto rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950 text-xs">
             <button
               onClick={() => setViewMode("kanban")}
-              className={`px-3 py-1 rounded-lg font-semibold inline-flex items-center gap-1 ${
+              className={`flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-1 rounded-lg font-semibold inline-flex items-center gap-1 ${
                 viewMode === "kanban" ? "bg-white dark:bg-slate-800 text-blue-600 shadow-sm" : "text-slate-500"
               }`}
             >
@@ -227,7 +229,7 @@ export default function ProjectView() {
             </button>
             <button
               onClick={() => setViewMode("timeline")}
-              className={`px-3 py-1 rounded-lg font-semibold inline-flex items-center gap-1 ${
+              className={`flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-1 rounded-lg font-semibold inline-flex items-center gap-1 ${
                 viewMode === "timeline" ? "bg-white dark:bg-slate-800 text-blue-600 shadow-sm" : "text-slate-500"
               }`}
             >
@@ -237,7 +239,7 @@ export default function ProjectView() {
           <select
             value={milestoneFilter}
             onChange={(e) => setMilestoneFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs"
+            className="flex-1 sm:flex-initial min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs"
           >
             <option value="">Tous les jalons</option>
             {MILESTONES.map((m) => (
@@ -248,7 +250,7 @@ export default function ProjectView() {
           </select>
           <button
             onClick={openCreate}
-            className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1"
+            className="min-h-[38px] sm:min-h-0 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" /> Nouvelle tâche
           </button>
@@ -257,7 +259,29 @@ export default function ProjectView() {
 
       {/* VIEW 1: KANBAN BOARD */}
       {viewMode === "kanban" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+        <div className="space-y-3">
+          {/* Mobile Stage Selector Tabs (< md) */}
+          <div className="md:hidden flex overflow-x-auto no-scrollbar gap-1.5 pb-1">
+            {TASK_STATUSES.map((st) => {
+              const count = tasks.filter((t) => t.statut === st.id).length;
+              const isAct = activeMobileStage === st.id;
+              return (
+                <button
+                  key={st.id}
+                  onClick={() => setMobileStage(st.id)}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 border transition ${
+                    isAct
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  {st.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
           {TASK_STATUSES.map((st) => {
             const col = tasks.filter((t) => t.statut === st.id);
             return (
@@ -268,7 +292,9 @@ export default function ProjectView() {
                   const id = e.dataTransfer.getData("taskId");
                   if (id) moveTask(id, st.id);
                 }}
-                className="rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 space-y-2.5 min-h-[460px]"
+                className={`${
+                  activeMobileStage === st.id ? "block" : "hidden md:block"
+                } rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 space-y-2.5 min-h-[220px] md:min-h-[460px]`}
               >
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800 text-xs font-bold">
                   <span>{st.label}</span>
@@ -354,12 +380,25 @@ export default function ProjectView() {
                         />
                         <span className="font-mono text-[10px] w-7 text-right">{t.progressionPct}%</span>
                       </div>
+                      <select
+                        aria-label="Déplacer la tâche"
+                        value={t.statut}
+                        onChange={(e) => moveTask(t.id, e.target.value)}
+                        className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-[11px] font-semibold"
+                      >
+                        {TASK_STATUSES.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            → {opt.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   );
                 })}
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
@@ -437,10 +476,10 @@ export default function ProjectView() {
 
       {/* CREATE / EDIT TASK MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={saveTask}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-3 text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
             <h2 className="text-base font-bold">
               {editingId ? "Modifier la Tâche Roadmap" : "Nouvelle Tâche Roadmap (Mode Projet)"}
@@ -459,7 +498,7 @@ export default function ProjectView() {
               onChange={(e) => setDescription(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select value={axe} onChange={(e) => setAxe(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">
                 {TASK_AXES.map((a) => (
                   <option key={a.id} value={a.id}>{a.label}</option>
@@ -544,7 +583,7 @@ export default function ProjectView() {
               )}
             </div>
 
-            <div className="flex justify-between items-center pt-2">
+            <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
               <select value={debloqueVague} onChange={(e) => setDebloqueVague(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">
                 <option value="V1">Débloque Vague 1</option>
                 <option value="V2">Débloque Vague 2</option>

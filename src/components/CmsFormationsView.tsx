@@ -268,36 +268,40 @@ export default function CmsFormationsView() {
   return (
     <div className="space-y-4">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
+        <div className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {toast}
         </div>
       )}
 
       {/* Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-white dark:bg-slate-900">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex w-full sm:w-auto overflow-x-auto no-scrollbar sm:inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-white dark:bg-slate-900">
           <button
             onClick={() => setTab("formations")}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+            className={`flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition ${
               tab === "formations" ? "bg-blue-600 text-white" : "text-slate-500"
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5" /> Studio Formations (201 Manuels CNP)
+            <BookOpen className="w-3.5 h-3.5" />
+            <span className="sm:hidden">201 Manuels CNP</span>
+            <span className="hidden sm:inline">Studio Formations (201 Manuels CNP)</span>
           </button>
           <button
             onClick={() => setTab("commercial")}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+            className={`flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition ${
               tab === "commercial" ? "bg-blue-600 text-white" : "text-slate-500"
             }`}
           >
-            <FileText className="w-3.5 h-3.5" /> CMS Commercial &amp; Battlecards
+            <FileText className="w-3.5 h-3.5" />
+            <span className="sm:hidden">CMS Commercial</span>
+            <span className="hidden sm:inline">CMS Commercial &amp; Battlecards</span>
           </button>
         </div>
 
         {tab === "commercial" && (
           <button
             onClick={openNewCms}
-            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            className="min-h-[38px] sm:min-h-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" /> Nouveau Script / Template
           </button>
@@ -307,9 +311,9 @@ export default function CmsFormationsView() {
       {/* TAB 1: FORMATIONS 201 MANUELS CNP */}
       {tab === "formations" && (
         <div className="space-y-3">
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
               <input
                 value={fQuery}
                 onChange={(e) => setFQuery(e.target.value)}
@@ -324,7 +328,86 @@ export default function CmsFormationsView() {
             <span className="text-xs text-slate-500 font-mono">{formations.length} manuel(s)</span>
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          {/* Mobile Cards (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {formations.slice(0, 80).map((f) => (
+              <div
+                key={f.id}
+                className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <button
+                      onClick={() => updateFormation(f.id, { mvpPrioritaire: !f.mvpPrioritaire })}
+                      className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-950 shrink-0"
+                      title="Basculer priorité MVP"
+                    >
+                      <Star
+                        className={`w-4 h-4 ${
+                          f.mvpPrioritaire ? "fill-amber-500 text-amber-500" : "text-slate-300"
+                        }`}
+                      />
+                    </button>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm leading-snug">
+                        {f.matiere} <span className="text-slate-400 font-normal">· {f.niveau}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">{f.section}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => openChapters(f)}
+                    className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold inline-flex items-center gap-1 shrink-0"
+                  >
+                    <Layers className="w-3.5 h-3.5" /> {f._count?.chapters || 0} ch.
+                  </button>
+                </div>
+
+                <div className="text-slate-600 dark:text-slate-300 break-words">
+                  {f.titre} <span className="font-mono text-[11px] text-slate-400">({f.nbCoursManuel}c · {f.nbExercicesManuel}ex)</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    defaultValue={f.redacteur || ""}
+                    placeholder="Rédacteur..."
+                    onBlur={(e) => {
+                      if (e.target.value !== (f.redacteur || "")) {
+                        updateFormation(f.id, { redacteur: e.target.value });
+                      }
+                    }}
+                    className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                  />
+                  <select
+                    value={f.statut}
+                    onChange={(e) => updateFormation(f.id, { statut: e.target.value })}
+                    className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold"
+                  >
+                    {FORMATION_STATUSES.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={f.progressionPct}
+                    onChange={(e) => updateFormation(f.id, { progressionPct: Number(e.target.value) })}
+                    className="flex-1 accent-blue-600 h-2"
+                  />
+                  <span className="font-mono font-bold w-10 text-right">{f.progressionPct}%</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
@@ -506,11 +589,11 @@ export default function CmsFormationsView() {
       {chapterMod && (
         <div
           onClick={() => setChapterMod(null)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-4 text-xs shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
               <div>
@@ -607,7 +690,7 @@ export default function CmsFormationsView() {
                   className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <select
                   value={chStatut}
                   onChange={(e) =>
@@ -631,15 +714,15 @@ export default function CmsFormationsView() {
 
       {/* CREATE / EDIT CMS MODAL */}
       {showCmsModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={saveCms}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-3 text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
             <h2 className="text-base font-bold">
               {editingCmsId ? "Modifier le Contenu CMS" : "Nouveau Contenu CMS"}
             </h2>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select
                 disabled={Boolean(editingCmsId)}
                 value={newCat}

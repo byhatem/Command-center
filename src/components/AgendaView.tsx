@@ -24,6 +24,7 @@ import {
   Mic,
   MicOff,
   Link2,
+  List,
 } from "lucide-react";
 import { formatTndClient } from "@/lib/constants";
 import type { SchoolItem } from "./CrmView";
@@ -205,10 +206,16 @@ export default function AgendaView({
   onCreateInvoice?: (school: SchoolItem) => void;
 }) {
   const [items, setItems] = useState<AppointmentRecord[]>([]);
-  const [viewMode, setViewMode] = useState<"week" | "month" | "map">("week");
+  const [viewMode, setViewMode] = useState<"day" | "week" | "month" | "map">("week");
   const [cursorDate, setCursorDate] = useState<Date>(() => new Date());
   const [selected, setSelected] = useState<AppointmentRecord | null>(null);
   const [savingDetail, setSavingDetail] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setViewMode("day");
+    }
+  }, []);
 
   // Booking Modal State
   const [showModal, setShowModal] = useState(false);
@@ -371,7 +378,8 @@ export default function AgendaView({
 
   function shiftPeriod(dir: -1 | 1) {
     const next = new Date(cursorDate);
-    if (viewMode === "week") next.setDate(next.getDate() + dir * 7);
+    if (viewMode === "day") next.setDate(next.getDate() + dir);
+    else if (viewMode === "week") next.setDate(next.getDate() + dir * 7);
     else next.setMonth(next.getMonth() + dir);
     setCursorDate(next);
   }
@@ -448,7 +456,14 @@ export default function AgendaView({
 
   const today = new Date();
   const headerPeriodLabel =
-    viewMode === "week"
+    viewMode === "day"
+      ? cursorDate.toLocaleDateString("fr-FR", {
+          weekday: "long",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
+      : viewMode === "week"
       ? `Semaine du ${weekDays[0].toLocaleDateString("fr-FR", {
           day: "2-digit",
           month: "short",
@@ -469,31 +484,31 @@ export default function AgendaView({
   return (
     <div className="space-y-4">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
+        <div className="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 border border-slate-700">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {toast}
         </div>
       )}
 
       {/* Top Google-Calendar-style Toolbar */}
-      <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <div className="p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setCursorDate(new Date())}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold"
+            className="min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold"
           >
             Aujourd&apos;hui
           </button>
           <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
             <button
               onClick={() => shiftPeriod(-1)}
-              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center"
               title="Précédent"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => shiftPeriod(1)}
-              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 border-l border-slate-200 dark:border-slate-700"
+              className="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 border-l border-slate-200 dark:border-slate-700 flex items-center justify-center"
               title="Suivant"
             >
               <ChevronRight className="w-4 h-4" />
@@ -503,16 +518,17 @@ export default function AgendaView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950 text-xs">
+          <div className="flex w-full sm:w-auto overflow-x-auto no-scrollbar sm:inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950 text-xs">
             {[
-              { id: "week", label: "Semaine (Créneaux)", Icon: Clock },
+              { id: "day", label: "Jour / Liste", Icon: List },
+              { id: "week", label: "Semaine", Icon: Clock },
               { id: "month", label: "Mois", Icon: Calendar },
-              { id: "map", label: `Carte RDV (${activeItems.length})`, Icon: MapPin },
+              { id: "map", label: `Carte (${activeItems.length})`, Icon: MapPin },
             ].map(({ id, label, Icon }) => (
               <button
                 key={id}
-                onClick={() => setViewMode(id as "week" | "month" | "map")}
-                className={`px-3 py-1.5 rounded-lg font-semibold inline-flex items-center gap-1.5 transition ${
+                onClick={() => setViewMode(id as "day" | "week" | "month" | "map")}
+                className={`flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-1.5 rounded-lg font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition ${
                   viewMode === id
                     ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm"
                     : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
@@ -525,18 +541,18 @@ export default function AgendaView({
 
           <button
             onClick={() => setShowGcalSetup((v) => !v)}
-            className={`px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+            className={`min-h-[38px] sm:min-h-0 px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition ${
               gcalStatus?.connected
                 ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
                 : "border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >
             <Link2 className="w-3.5 h-3.5" />
-            {gcalStatus?.connected ? `Google Cal (${gcalStatus.email})` : "Sync Google OAuth"}
+            {gcalStatus?.connected ? `Google Cal (${gcalStatus.email})` : "Sync Google"}
           </button>
           <button
             onClick={() => setShowModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+            className="min-h-[38px] sm:min-h-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
           >
             <Plus className="w-4 h-4" /> Nouveau RDV
           </button>
@@ -598,52 +614,216 @@ export default function AgendaView({
         </div>
       )}
 
+      {/* ==================== 0. MOBILE-FIRST DAY & CHRONOLOGICAL AGENDA VIEW ==================== */}
+      {viewMode === "day" && (() => {
+        const dayEvents = activeItems
+          .filter((a) => sameDay(new Date(a.dateDebut), cursorDate))
+          .sort((a, b) => new Date(a.dateDebut).getTime() - new Date(b.dateDebut).getTime());
+        const upcomingEvents = activeItems
+          .filter((a) => new Date(a.dateDebut).getTime() >= new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime())
+          .sort((a, b) => new Date(a.dateDebut).getTime() - new Date(b.dateDebut).getTime())
+          .slice(0, 12);
+
+        return (
+          <div className="space-y-4">
+            {/* Week-Day Selector Strip */}
+            <div className="grid grid-cols-7 gap-1 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              {weekDays.map((day, idx) => {
+                const isSelectedDay = sameDay(day, cursorDate);
+                const isTodayCell = sameDay(day, today);
+                const count = activeItems.filter((a) => sameDay(new Date(a.dateDebut), day)).length;
+                return (
+                  <button
+                    key={idx}
+                    onClick={() => setCursorDate(day)}
+                    className={`py-2 px-1 rounded-xl flex flex-col items-center gap-0.5 transition ${
+                      isSelectedDay
+                        ? "bg-blue-600 text-white shadow-sm"
+                        : isTodayCell
+                        ? "bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                        : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <span className="text-[10px] font-semibold uppercase opacity-80">{DAYS_SHORT[idx]}</span>
+                    <span className="text-sm font-bold">{day.getDate()}</span>
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        count > 0 ? (isSelectedDay ? "bg-white" : "bg-blue-600") : "bg-transparent"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Day RDVs */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-sm capitalize">
+                    {cursorDate.toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long" })}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">{dayEvents.length} rendez-vous prévu(s)</p>
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => openBookAtSlot(cursorDate, 10)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Booker 10h
+                  </button>
+                  <button
+                    onClick={() => openBookAtSlot(cursorDate, 14)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                  >
+                    + 14h
+                  </button>
+                </div>
+              </div>
+
+              {dayEvents.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-500 bg-slate-50 dark:bg-slate-950 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                  Aucun rendez-vous sur cette journée. Cliquez sur « Booker 10h » pour planifier une visite ou démo.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {dayEvents.map((ev) => {
+                    const start = new Date(ev.dateDebut);
+                    const end = new Date(start.getTime() + ev.dureeMin * 60_000);
+                    const meta = TYPE_META[ev.type] || TYPE_META.VISITE_ECOLE;
+                    const hasPhone = ev.school.telephone && ev.school.telephone !== "Non communiqué";
+                    return (
+                      <div
+                        key={ev.id}
+                        onClick={() => setSelected(ev)}
+                        className={`p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer space-y-2 ${meta.blockCls}`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-mono font-bold">
+                          <span>
+                            {fmtHM(start)} → {fmtHM(end)} ({ev.dureeMin} min)
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900 text-[10px]">
+                            {ev.statut}
+                          </span>
+                        </div>
+                        <div className="font-bold text-sm">{ev.school.nom}</div>
+                        <div className="text-xs opacity-85">
+                          {ev.titre} · {ev.contactNom || ev.school.directeurFondateur} ({ev.school.gouvernorat})
+                        </div>
+                        <div className="flex flex-wrap gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            onClick={() => setSelected(ev)}
+                            className="min-h-[34px] px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                          >
+                            Briefing
+                          </button>
+                          {hasPhone && (
+                            <a
+                              href={`tel:${ev.school.telephone.replace(/\s+/g, "")}`}
+                              className="min-h-[34px] px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1"
+                            >
+                              <Phone className="w-3 h-3" /> Appeler
+                            </a>
+                          )}
+                          <a
+                            href={googleCalendarUrl(ev)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[34px] px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1"
+                          >
+                            <ExternalLink className="w-3 h-3" /> GCal
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Upcoming Chronological Queue */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+              <h3 className="font-bold text-sm">Prochains rendez-vous (Chronologique)</h3>
+              {upcomingEvents.length === 0 ? (
+                <p className="text-xs text-slate-500">Aucun rendez-vous à venir.</p>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {upcomingEvents.map((ev) => {
+                    const start = new Date(ev.dateDebut);
+                    return (
+                      <button
+                        key={ev.id}
+                        onClick={() => setSelected(ev)}
+                        className="w-full text-left py-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 rounded-lg px-1 transition"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold truncate">{ev.school.nom}</div>
+                          <div className="text-[11px] text-slate-500 font-mono">
+                            {start.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "short" })} ·{" "}
+                            {fmtHM(start)} · {ev.school.gouvernorat}
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-semibold text-[10px] shrink-0">
+                          {TYPE_META[ev.type]?.short || ev.type}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ==================== 1. WEEKLY TIME-SLOT GRID (GOOGLE CALENDAR STYLE) ==================== */}
       {viewMode === "week" && (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-          {/* Day Headers */}
-          <div className="grid grid-cols-[64px_repeat(7,minmax(120px,1fr))] border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 overflow-x-auto">
-            <div className="p-2 text-[10px] font-mono text-slate-400 flex items-end justify-center">
-              GMT+1
-            </div>
-            {weekDays.map((day, idx) => {
-              const isToday = sameDay(day, today);
-              const dayCount = activeItems.filter((a) => sameDay(new Date(a.dateDebut), day)).length;
-              return (
-                <div
-                  key={idx}
-                  className="p-2.5 text-center border-l border-slate-200 dark:border-slate-800"
-                >
-                  <div className="text-[11px] font-semibold uppercase text-slate-500">
-                    {DAYS_SHORT[idx]}
-                  </div>
-                  <div className="mt-1 flex items-center justify-center gap-1.5">
-                    <span
-                      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${
-                        isToday
-                          ? "bg-blue-600 text-white"
-                          : "text-slate-800 dark:text-slate-100"
-                      }`}
-                    >
-                      {day.getDate()}
-                    </span>
-                    {dayCount > 0 && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold">
-                        {dayCount}
-                      </span>
-                    )}
-                  </div>
+          <div className="overflow-x-auto custom-scroll">
+            <div className="min-w-[820px]">
+              {/* Day Headers */}
+              <div className="grid grid-cols-[64px_repeat(7,minmax(108px,1fr))] border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                <div className="p-2 text-[10px] font-mono text-slate-400 flex items-end justify-center">
+                  GMT+1
                 </div>
-              );
-            })}
-          </div>
+                {weekDays.map((day, idx) => {
+                  const isToday = sameDay(day, today);
+                  const dayCount = activeItems.filter((a) => sameDay(new Date(a.dateDebut), day)).length;
+                  return (
+                    <div
+                      key={idx}
+                      className="p-2.5 text-center border-l border-slate-200 dark:border-slate-800"
+                    >
+                      <div className="text-[11px] font-semibold uppercase text-slate-500">
+                        {DAYS_SHORT[idx]}
+                      </div>
+                      <div className="mt-1 flex items-center justify-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${
+                            isToday
+                              ? "bg-blue-600 text-white"
+                              : "text-slate-800 dark:text-slate-100"
+                          }`}
+                        >
+                          {day.getDate()}
+                        </span>
+                        {dayCount > 0 && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold">
+                            {dayCount}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-          {/* Hourly Time Grid */}
-          <div className="overflow-x-auto max-h-[650px] overflow-y-auto custom-scroll">
-            <div
-              className="grid grid-cols-[64px_repeat(7,minmax(120px,1fr))] relative"
-              style={{ height: `${(END_HOUR - START_HOUR + 1) * HOUR_HEIGHT}px` }}
-            >
+              {/* Hourly Time Grid */}
+              <div className="max-h-[650px] overflow-y-auto custom-scroll">
+                <div
+                  className="grid grid-cols-[64px_repeat(7,minmax(108px,1fr))] relative"
+                  style={{ height: `${(END_HOUR - START_HOUR + 1) * HOUR_HEIGHT}px` }}
+                >
               {/* Hour Labels Column */}
               <div className="relative bg-slate-50/50 dark:bg-slate-950/40">
                 {Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i).map(
@@ -720,6 +900,8 @@ export default function AgendaView({
                 );
               })}
             </div>
+          </div>
+          </div>
           </div>
           <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 flex flex-wrap justify-between gap-2">
             <span>💡 Astuce : cliquez sur n&apos;importe quel créneau libre pour booker un RDV, ou cliquez sur un bloc pour ouvrir la fiche briefing complète.</span>
@@ -807,7 +989,7 @@ export default function AgendaView({
               <h3 className="font-bold text-sm">Carte des RDV Placés (Itinéraire Chronologique)</h3>
               <span className="text-xs font-mono text-blue-600 font-bold">{activeItems.length} RDV</span>
             </div>
-            <svg viewBox="0 0 500 660" className="w-full max-w-[420px] h-[500px] bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+            <svg viewBox="0 0 500 660" className="w-full max-w-[420px] h-[300px] sm:h-[440px] lg:h-[500px] bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
               <path
                 d="M159,66 L195,55 L245,42 L285,35 L302,48 L308,74 L335,76 L365,55 L384,65 L370,96 L342,112 L338,140 L356,162 L378,186 L376,216 L360,256 L336,288 L306,310 L300,340 L330,360 L374,368 L398,396 L416,422 L398,465 L365,505 L330,545 L292,598 L266,625 L244,580 L236,520 L216,470 L176,432 L120,390 L76,348 L92,310 L132,276 L142,232 L138,176 L142,126 Z"
                 className="fill-slate-200/80 dark:fill-slate-800/80 stroke-slate-400 dark:stroke-slate-600"
@@ -884,9 +1066,9 @@ export default function AgendaView({
       {/* ==================== COMPLETE CRM MEETING BRIEF DRAWER ==================== */}
       {selected && (
         <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full overflow-y-auto custom-scroll p-6 space-y-5 shadow-2xl border-l border-slate-200 dark:border-slate-800 text-xs">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full overflow-y-auto custom-scroll p-4 sm:p-6 space-y-5 shadow-2xl border-l border-slate-200 dark:border-slate-800 text-xs">
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 flex items-start justify-between gap-3 py-2 pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white font-bold text-[10px]">
@@ -1069,7 +1251,7 @@ export default function AgendaView({
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="text-slate-500 block mb-1">Durée</label>
                     <select
@@ -1172,10 +1354,10 @@ export default function AgendaView({
 
       {/* ==================== BOOKING MODAL ==================== */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
           <form
             onSubmit={bookAppt}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl text-xs"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-4 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <h2 className="text-base font-bold flex items-center gap-2">
@@ -1237,7 +1419,7 @@ export default function AgendaView({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-slate-500 block mb-1">Type de RDV</label>
                 <select
@@ -1267,7 +1449,7 @@ export default function AgendaView({
                   <option value={120}>2h00</option>
                 </select>
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className="text-slate-500 block mb-1">Date &amp; heure de début *</label>
                 <input
                   type="datetime-local"
@@ -1277,7 +1459,7 @@ export default function AgendaView({
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono"
                 />
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className="text-slate-500 block mb-1">Objet du rendez-vous *</label>
                 <input
                   required
@@ -1302,7 +1484,7 @@ export default function AgendaView({
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent"
                 />
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className="text-slate-500 block mb-1">Notes de préparation</label>
                 <textarea
                   rows={2}

@@ -357,17 +357,18 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
     { id: "crm", label: "Écoles", Icon: Building2 },
     { id: "agenda", label: "Agenda", Icon: Calendar },
     { id: "billing", label: "Finance", Icon: FileText },
+    { id: "cms", label: "CNP", Icon: BookOpen },
     { id: "project", label: "Projet", Icon: Kanban },
   ];
 
   return (
     <div className="edugo-shell min-h-screen flex flex-col lg:flex-row bg-[#F7F6F3] dark:bg-[#0B0C0F] text-[#141519] dark:text-[#ECEEF2] max-w-full overflow-x-hidden">
       {/* Mobile Sticky Top Bar (< lg) */}
-      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#F7F6F3]/95 dark:bg-[#0B0C0F]/95 backdrop-blur border-b border-[#E5E2DA] dark:border-[#1E212B]">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-3 py-2 bg-[#F7F6F3]/95 dark:bg-[#0B0C0F]/95 backdrop-blur border-b border-[#E5E2DA] dark:border-[#1E212B]">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="p-1.5 rounded-xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#21242E] shrink-0"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#21242E] shrink-0"
             aria-label="Ouvrir le menu"
           >
             <Menu className="w-4 h-4" />
@@ -381,7 +382,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setCmdOpen(true)}
-            className="p-2 rounded-xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#21242E] text-[#585B64] dark:text-[#969AA6]"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#21242E] text-[#585B64] dark:text-[#969AA6]"
             aria-label="Recherche globale"
           >
             <Search className="w-4 h-4" />
@@ -391,7 +392,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
               setNotifOpen((o) => !o);
               loadNotifications();
             }}
-            className="relative p-2 rounded-xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#21242E] text-[#585B64] dark:text-[#969AA6]"
+            className="relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#21242E] text-[#585B64] dark:text-[#969AA6]"
             aria-label="Alertes"
           >
             <Bell className="w-4 h-4" />
@@ -425,7 +426,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7 pb-24 lg:pb-8 space-y-5 overflow-x-hidden max-w-[1600px] mx-auto w-full">
+      <main className="flex-1 min-w-0 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7 pb-28 lg:pb-8 space-y-4 sm:space-y-5 overflow-x-hidden max-w-[1600px] mx-auto w-full">
         {/* Clean Editorial Header */}
         <header className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#E5E2DA] dark:border-[#1E212B]">
           <div className="min-w-0 space-y-1">
@@ -551,21 +552,21 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
       </main>
 
       {/* Mobile Bottom Navigation Bar (< lg) */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#F7F6F3]/95 dark:bg-[#0B0C0F]/95 backdrop-blur border-t border-[#E5E2DA] dark:border-[#1E212B] grid grid-cols-5 px-1.5 py-1.5">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#F7F6F3]/95 dark:bg-[#0B0C0F]/95 backdrop-blur border-t border-[#E5E2DA] dark:border-[#1E212B] grid grid-cols-6 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
         {mobileBottomTabs.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition ${
+              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-xl text-[10px] font-semibold transition ${
                 isActive
                   ? "text-[#141519] dark:text-white bg-white dark:bg-[#1A1D26] shadow-card"
                   : "text-[#7A7D87]"
               }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? "text-[#0F766E] dark:text-teal-400" : ""}`} />
-              <span className="truncate">{label}</span>
+              <span className="truncate max-w-full">{label}</span>
             </button>
           );
         })}
