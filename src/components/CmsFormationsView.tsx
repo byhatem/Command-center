@@ -148,9 +148,10 @@ export default function CmsFormationsView() {
   const [nmDateDebut, setNmDateDebut] = useState("");
   const [nmDateCible, setNmDateCible] = useState("");
 
-  // CMS State (Create & Edit)
+  // CMS State (Create & Edit & Rich Detail Popup)
   const [cmsItems, setCmsItems] = useState<CmsItem[]>([]);
   const [cmsCat, setCmsCat] = useState("");
+  const [selectedCms, setSelectedCms] = useState<CmsItem | null>(null);
   const [showCmsModal, setShowCmsModal] = useState(false);
   const [editingCmsId, setEditingCmsId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
@@ -1074,15 +1075,13 @@ export default function CmsFormationsView() {
                               key={f.id}
                               draggable
                               onDragStart={(e) => e.dataTransfer.setData("formationId", f.id)}
-                              className="p-3 rounded-xl bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] hover:border-[#6161FF] cursor-grab space-y-2 shadow-card text-xs"
+                              onClick={() => openMiniProject(f)}
+                              className="p-3 rounded-xl bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] hover:border-[#6161FF] hover:-translate-y-0.5 hover:shadow-md cursor-pointer space-y-2 shadow-card text-xs transition"
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <button
-                                  onClick={() => openMiniProject(f)}
-                                  className="font-bold text-left leading-snug text-[#323338] dark:text-white hover:text-[#6161FF]"
-                                >
+                                <span className="font-bold text-left leading-snug text-[#323338] dark:text-white group-hover:text-[#6161FF]">
                                   {f.matiere} · {f.niveau}
-                                </button>
+                                </span>
                                 {f.mvpPrioritaire && (
                                   <Star className="w-3.5 h-3.5 fill-[#FDAB3D] text-[#FDAB3D] shrink-0" />
                                 )}
@@ -1102,19 +1101,18 @@ export default function CmsFormationsView() {
                                     {f._count?.chapters || 0} ch. · {f.progressionPct}%
                                   </span>
                                 </div>
-                                <button
-                                  onClick={() => openMiniProject(f)}
-                                  className="text-[11px] font-bold text-[#6161FF] hover:underline"
-                                >
-                                  Ouvrir
-                                </button>
+                                <span className="text-[11px] font-bold text-[#6161FF]">
+                                  Ouvrir →
+                                </span>
                               </div>
-                              <MondayStatusSelect
-                                compact
-                                value={f.statut}
-                                options={FORMATION_STATUSES}
-                                onChange={(val) => updateFormation(f.id, { statut: val })}
-                              />
+                              <div onClick={(e) => e.stopPropagation()}>
+                                <MondayStatusSelect
+                                  compact
+                                  value={f.statut}
+                                  options={FORMATION_STATUSES}
+                                  onChange={(val) => updateFormation(f.id, { statut: val })}
+                                />
+                              </div>
                             </div>
                           );
                         })}
@@ -1273,17 +1271,18 @@ export default function CmsFormationsView() {
             {cmsItems.map((item) => (
               <div
                 key={item.id}
-                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] border-l-4 border-l-[#6161FF] shadow-card space-y-2.5 flex flex-col justify-between"
+                onClick={() => setSelectedCms(item)}
+                className="group p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] border-l-4 border-l-[#6161FF] hover:border-[#6161FF] hover:-translate-y-0.5 hover:shadow-md shadow-card space-y-2.5 flex flex-col justify-between cursor-pointer transition"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEFF] dark:bg-[#6161FF]/20 text-[#6161FF] dark:text-[#A5A6FF] text-[10px] font-bold">
                       {item.categorie} · {item.cibleTag}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => openEditCms(item)}
-                        className="p-1.5 rounded-lg text-[#676879] hover:text-[#6161FF] hover:bg-[#ECEEFF]"
+                        className="p-1.5 rounded-lg text-[#676879] hover:text-[#6161FF] hover:bg-[#ECEEFF] dark:hover:bg-white/10"
                         title="Modifier"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -1300,34 +1299,143 @@ export default function CmsFormationsView() {
                           navigator.clipboard.writeText(item.contenu || item.faiblesses);
                           notify("Copié dans le presse-papiers !");
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-[#F6F7FB] dark:bg-[#181B34] text-xs font-bold text-[#4B4E69] dark:text-[#B0B4C8] hover:text-[#6161FF] inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg bg-[#F6F7FB] dark:bg-[#17181E] text-xs font-bold text-[#4B4E69] dark:text-[#B0B4C8] hover:text-[#6161FF] inline-flex items-center gap-1"
                       >
                         <Copy className="w-3.5 h-3.5" /> Copier
                       </button>
                     </div>
                   </div>
-                  <h3 className="font-extrabold text-sm text-[#323338] dark:text-white">{item.titre}</h3>
+                  <h3 className="font-display font-bold text-sm text-[#323338] dark:text-white group-hover:text-[#6161FF] transition">
+                    {item.titre}
+                  </h3>
                   {item.prix && (
                     <div className="text-xs font-mono font-bold text-[#00995A] dark:text-[#00C875]">
                       💰 {item.prix}
                     </div>
                   )}
-                  <p className="text-xs text-[#4B4E69] dark:text-[#C5C8DA] whitespace-pre-line leading-relaxed">
+                  <p className="text-xs text-[#4B4E69] dark:text-[#C5C8DA] whitespace-pre-line leading-relaxed line-clamp-4">
                     {item.contenu}
                   </p>
                   {item.faiblesses && (
-                    <div className="p-3 rounded-xl bg-[#FDAB3D]/12 border border-[#FDAB3D]/35 text-[11px] text-[#8A4F00] dark:text-[#FDAB3D]">
+                    <div className="p-3 rounded-xl bg-[#FDAB3D]/12 border border-[#FDAB3D]/35 text-[11px] text-[#8A4F00] dark:text-[#FDAB3D] line-clamp-2">
                       <strong>Angle gagnant EDUGO :</strong> {item.faiblesses}
                     </div>
                   )}
                   {item.clientsTn && (
-                    <div className="text-[11px] text-[#676879]">
+                    <div className="text-[11px] text-[#676879] truncate">
                       <strong>Clients TN :</strong> {item.clientsTn}
                     </div>
                   )}
                 </div>
+                <div className="pt-2 border-t border-[#E6E9EF]/70 dark:border-[#23252F] flex items-center justify-between text-[11px] font-bold text-[#6161FF]">
+                  <span>Ouvrir la fiche complète</span>
+                  <span>→</span>
+                </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== POPUP / BOTTOM SHEET: CMS SCRIPT & BATTLECARD DETAIL ==================== */}
+      {selectedCms && (
+        <div
+          onClick={() => setSelectedCms(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-pop w-full sm:max-w-2xl bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden"
+          >
+            <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+              <div className="w-10 h-1 rounded-full bg-[#C3C6D4] dark:bg-[#2F3241]" />
+            </div>
+            <div className="px-5 py-4 border-b border-[#E6E9EF] dark:border-[#23252F] flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECEEFF] dark:bg-[#6161FF]/20 text-[#6161FF] dark:text-[#A5A6FF] text-[10px] font-bold">
+                    {selectedCms.categorie}
+                  </span>
+                  {selectedCms.cibleTag && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F6F7FB] dark:bg-[#17181E] text-[#676879] dark:text-[#9699A6] text-[10px] font-semibold">
+                      {selectedCms.cibleTag}
+                    </span>
+                  )}
+                </div>
+                <h2 className="font-display font-bold text-base sm:text-lg text-[#323338] dark:text-white leading-snug">
+                  {selectedCms.titre}
+                </h2>
+              </div>
+              <button
+                onClick={() => setSelectedCms(null)}
+                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-xl hover:bg-[#F6F7FB] dark:hover:bg-white/10 text-[#676879] dark:text-[#9699A6] shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto custom-scroll space-y-4 text-xs">
+              {selectedCms.prix && (
+                <div className="p-3.5 rounded-xl bg-[#00C875]/10 border border-[#00C875]/30 flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#008850] dark:text-[#00C875]">Tarification / Offre</span>
+                  <span className="font-mono font-extrabold text-sm text-[#008850] dark:text-[#00C875]">
+                    {selectedCms.prix}
+                  </span>
+                </div>
+              )}
+
+              <div className="p-4 rounded-2xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#23252F] whitespace-pre-line leading-relaxed text-[#323338] dark:text-[#E5E7EB]">
+                {selectedCms.contenu}
+              </div>
+
+              {selectedCms.faiblesses && (
+                <div className="p-4 rounded-2xl bg-[#FDAB3D]/12 border border-[#FDAB3D]/35 text-[#8A4F00] dark:text-[#FDAB3D] leading-relaxed">
+                  <div className="font-extrabold mb-1">Angle gagnant EDUGO &amp; Réponse objections</div>
+                  <div className="whitespace-pre-line">{selectedCms.faiblesses}</div>
+                </div>
+              )}
+
+              {selectedCms.clientsTn && (
+                <div className="p-3.5 rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#23252F] text-[#4B4E69] dark:text-[#B0B4C8]">
+                  <strong className="text-[#323338] dark:text-white">Références / Clients Tunisie :</strong>{" "}
+                  {selectedCms.clientsTn}
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-[#E6E9EF] dark:border-[#23252F] bg-[#FAFBFE] dark:bg-[#0D0E12] flex flex-wrap items-center justify-between gap-2">
+              <button
+                onClick={() => {
+                  const id = selectedCms.id;
+                  setSelectedCms(null);
+                  deleteCms(id);
+                }}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#E2445C]/30 text-[#E2445C] hover:bg-[#E2445C]/10 text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Supprimer
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    const item = selectedCms;
+                    setSelectedCms(null);
+                    openEditCms(item);
+                  }}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#E6E9EF] dark:border-[#23252F] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F6F7FB] dark:hover:bg-white/5"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Modifier
+                </button>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(selectedCms.contenu || selectedCms.faiblesses);
+                    notify("Script copié dans le presse-papiers !");
+                  }}
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#6161FF] hover:bg-[#4B4BE8] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copier le texte
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -1336,14 +1444,14 @@ export default function CmsFormationsView() {
       {projectMod && (
         <div
           onClick={() => setProjectMod(null)}
-          className="fixed inset-0 z-50 bg-[#181B34]/60 backdrop-blur-sm flex justify-end"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl bg-white dark:bg-[#212542] h-full overflow-y-auto custom-scroll p-4 sm:p-6 space-y-5 text-xs shadow-2xl border-l border-[#E6E9EF] dark:border-[#30355B]"
+            className="w-full max-w-3xl bg-white dark:bg-[#111217] h-full overflow-y-auto custom-scroll p-4 sm:p-6 space-y-5 text-xs shadow-2xl border-l border-[#E6E9EF] dark:border-[#23252F]"
           >
             {/* Sticky Header */}
-            <div className="sticky top-0 z-10 bg-white dark:bg-[#212542] py-2 pb-3 border-b border-[#E6E9EF] dark:border-[#30355B] flex items-start justify-between gap-3">
+            <div className="sticky top-0 z-10 bg-white dark:bg-[#111217] py-2 pb-3 border-b border-[#E6E9EF] dark:border-[#23252F] flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className="px-2 py-0.5 rounded-md bg-[#ECEEFF] dark:bg-[#6161FF]/20 text-[#6161FF] font-bold">
@@ -1654,14 +1762,21 @@ export default function CmsFormationsView() {
 
       {/* ==================== MODAL: NEW CNP MINI-PROJECT ==================== */}
       {showNewMod && (
-        <div className="fixed inset-0 z-50 bg-[#181B34]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div
+          onClick={() => setShowNewMod(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={createFormation}
-            className="bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
+            className="animate-modal-pop bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#E6E9EF] dark:border-[#30355B]">
-              <h2 className="text-base font-extrabold">Nouveau Mini-Projet Cours CNP</h2>
-              <button type="button" onClick={() => setShowNewMod(false)}>
+            <div className="sm:hidden flex justify-center -mt-1 pb-1">
+              <div className="w-10 h-1 rounded-full bg-[#C3C6D4] dark:bg-[#2F3241]" />
+            </div>
+            <div className="flex items-center justify-between pb-2 border-b border-[#E6E9EF] dark:border-[#23252F]">
+              <h2 className="font-display text-base font-bold">Nouveau Mini-Projet Cours CNP</h2>
+              <button type="button" onClick={() => setShowNewMod(false)} className="p-1.5 rounded-lg hover:bg-[#F6F7FB] dark:hover:bg-white/10">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1762,14 +1877,26 @@ export default function CmsFormationsView() {
 
       {/* ==================== MODAL: CREATE / EDIT CMS ==================== */}
       {showCmsModal && (
-        <div className="fixed inset-0 z-50 bg-[#181B34]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div
+          onClick={() => setShowCmsModal(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={saveCms}
-            className="bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
+            className="animate-modal-pop bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
-            <h2 className="text-base font-extrabold">
-              {editingCmsId ? "Modifier le Contenu CMS" : "Nouveau Contenu CMS"}
-            </h2>
+            <div className="sm:hidden flex justify-center -mt-1 pb-1">
+              <div className="w-10 h-1 rounded-full bg-[#C3C6D4] dark:bg-[#2F3241]" />
+            </div>
+            <div className="flex items-center justify-between pb-2 border-b border-[#E6E9EF] dark:border-[#23252F]">
+              <h2 className="font-display text-base font-bold">
+                {editingCmsId ? "Modifier le Contenu CMS" : "Nouveau Contenu CMS"}
+              </h2>
+              <button type="button" onClick={() => setShowCmsModal(false)} className="p-1.5 rounded-lg hover:bg-[#F6F7FB] dark:hover:bg-white/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select
                 disabled={Boolean(editingCmsId)}

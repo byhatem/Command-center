@@ -975,7 +975,8 @@ export default function BillingView({
               return (
                 <div
                   key={inv.id}
-                  className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs"
+                  onClick={() => setPreviewInv(inv)}
+                  className="p-4 rounded-2xl bg-white dark:bg-[#111217] border border-slate-200 dark:border-[#23252F] hover:border-[#6161FF]/60 space-y-3 text-xs cursor-pointer transition"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -993,7 +994,7 @@ export default function BillingView({
                       </div>
                     </div>
 
-                    <div className="shrink-0">
+                    <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
                       {inv.type === "DEVIS" || inv.type === "BC" ? (
                         <select
                           value={inv.statut}
@@ -1075,7 +1076,10 @@ export default function BillingView({
                     </div>
                   )}
 
-                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-[#23252F]"
+                  >
                     <button
                       onClick={() => setPreviewInv(inv)}
                       className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-semibold inline-flex items-center gap-1.5"
@@ -2381,13 +2385,13 @@ export default function BillingView({
       {previewInv && (
         <div
           onClick={() => setPreviewInv(null)}
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl max-h-[94vh] overflow-y-auto custom-scroll space-y-2.5 sm:space-y-3"
+            className="animate-modal-pop w-full max-w-3xl max-h-[94vh] overflow-y-auto custom-scroll space-y-2.5 sm:space-y-3"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-slate-700 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#111217] text-white px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-[#23252F] text-xs">
               <div className="font-bold flex items-center gap-2">
                 <Eye className="w-4 h-4 text-blue-400" /> Mode Preview A4 — {previewInv.numero}
               </div>
@@ -2431,8 +2435,8 @@ export default function BillingView({
 
       {/* ==================== MODAL: SPLIT-SCREEN BUILDER (CREATE OR EDIT DRAFT!) ==================== */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-3">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-[1340px] h-[95dvh] max-h-[95dvh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-3">
+          <div className="animate-modal-pop bg-white dark:bg-[#111217] border border-slate-200 dark:border-[#23252F] rounded-2xl w-full max-w-[1340px] h-[95dvh] max-h-[95dvh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="text-xs sm:text-sm font-bold truncate">
@@ -2906,10 +2910,14 @@ export default function BillingView({
 
       {/* ==================== MODAL: NEW EXPENSE ==================== */}
       {showNewExpense && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div
+          onClick={() => setShowNewExpense(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={createExpense}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs"
+            className="animate-modal-pop bg-white dark:bg-[#111217] border border-slate-200 dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
             <h2 className="text-base font-bold">Ajouter une Dépense / Facture Fournisseur</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3030,8 +3038,12 @@ export default function BillingView({
 
       {/* ==================== MODAL: TEJ RS ==================== */}
       {rsEditInv && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div
+          onClick={() => setRsEditInv(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={async (e) => {
               e.preventDefault();
               await fetch(`/api/invoices/${rsEditInv.id}`, {
@@ -3047,7 +3059,7 @@ export default function BillingView({
               notify("Certificat RS Tej sauvegardé !");
               loadData();
             }}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs"
+            className="animate-modal-pop bg-white dark:bg-[#111217] border border-slate-200 dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
             <h2 className="text-base font-bold">Certificat Retenue à la Source (Tej) — {rsEditInv.numero}</h2>
             <p className="text-slate-500">
@@ -3083,10 +3095,14 @@ export default function BillingView({
 
       {/* ==================== MODAL: COMPANY SETTINGS & LOGO ==================== */}
       {showSettings && settings && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div
+          onClick={() => setShowSettings(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={saveFiscalSettings}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs"
+            className="animate-modal-pop bg-white dark:bg-[#111217] border border-slate-200 dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3 text-xs shadow-2xl"
           >
             <h2 className="text-base font-bold">Paramètres Société, Logo &amp; Loi de Finances Tunisie</h2>
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -106,7 +106,7 @@ export async function GET() {
       }
     }
 
-    // Formations MVP KPIs
+    // Formations MVP KPIs & status breakdown
     const mvpMods = formations.filter((f) => f.mvpPrioritaire);
     const mvpAvgPct = mvpMods.length
       ? Math.round(mvpMods.reduce((acc, m) => acc + m.progressionPct, 0) / mvpMods.length)
@@ -114,12 +114,19 @@ export async function GET() {
     const totalAvgPct = formations.length
       ? Math.round(formations.reduce((acc, m) => acc + m.progressionPct, 0) / formations.length)
       : 0;
+    const formationsByStatus: Record<string, number> = {};
+    for (const f of formations) {
+      formationsByStatus[f.statut] = (formationsByStatus[f.statut] || 0) + 1;
+    }
 
     // Mode Projet KPIs
     const appTasks = tasks.filter((t) => t.axe === "APP_EXISTANTE");
     const appAvgPct = appTasks.length
       ? Math.round(appTasks.reduce((acc, t) => acc + t.progressionPct, 0) / appTasks.length)
       : 0;
+    const blockedTasks = tasks.filter(
+      (t) => t.statut !== "FAIT" && Boolean(t.bloqueRaison && t.bloqueRaison.trim())
+    ).length;
 
     return NextResponse.json({
       crm: {
@@ -145,11 +152,13 @@ export async function GET() {
         mvpAvgPct,
         totalAvgPct,
         publishedCount: formations.filter((f) => f.statut === "PUBLIE").length,
+        byStatus: formationsByStatus,
       },
       project: {
         totalTasks: tasks.length,
         doneTasks: tasks.filter((t) => t.statut === "FAIT").length,
         p0Open: tasks.filter((t) => t.priorite === "P0" && t.statut !== "FAIT").length,
+        blockedTasks,
         appAvgPct,
         upcomingTasks: tasks.filter((t) => t.statut !== "FAIT").slice(0, 6),
       },

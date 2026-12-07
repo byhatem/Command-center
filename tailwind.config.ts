@@ -10,16 +10,17 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-sans)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ["var(--font-sans)", "Figtree", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        display: ["var(--font-display)", "Poppins", "var(--font-sans)", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
         canvas: {
-          light: "#F6F7FB",
+          light: "#ECEFF8",
           sidebar: "#FFFFFF",
-          dark: "#181B34",
-          darkSidebar: "#1C203D",
-          darkCard: "#212542",
+          dark: "#050507",
+          darkSidebar: "#0D0E12",
+          darkCard: "#121318",
         },
         ink: {
           900: "#323338",
@@ -28,8 +29,8 @@ const config: Config = {
           400: "#9699A6",
         },
         hairline: {
-          light: "#E6E9EF",
-          dark: "#30355B",
+          light: "#E2E6F0",
+          dark: "#242630",
         },
         brand: {
           50: "#ECEEFF",
@@ -37,7 +38,7 @@ const config: Config = {
           500: "#6161FF",
           600: "#4B4BE8",
           700: "#3939C9",
-          950: "#181B34",
+          950: "#09090B",
         },
         work: {
           green: "#00C875",
@@ -50,8 +51,8 @@ const config: Config = {
         },
       },
       boxShadow: {
-        card: "0 2px 10px -2px rgba(50, 51, 56, 0.06), 0 0 0 1px rgba(230, 233, 239, 0.9)",
-        elevated: "0 14px 36px -8px rgba(24, 27, 52, 0.16), 0 2px 8px rgba(24, 27, 52, 0.05)",
+        card: "0 2px 10px -2px rgba(50, 51, 56, 0.06), 0 0 0 1px rgba(226, 230, 240, 0.9)",
+        elevated: "0 14px 36px -8px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08)",
       },
     },
   },

@@ -10,14 +10,14 @@
   }
 
   body {
-    @apply bg-[#F6F7FB] text-[#323338] dark:bg-[#181B34] dark:text-[#EEF0FA] antialiased selection:bg-[#6161FF] selection:text-white;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    letter-spacing: -0.01em;
+    @apply bg-[#ECEFF8] text-[#323338] dark:bg-[#050507] dark:text-[#F4F5F8] antialiased selection:bg-[#6161FF] selection:text-white;
+    letter-spacing: -0.008em;
   }
 
   h1,
   h2,
   h3 {
+    font-family: var(--font-display), "Poppins", var(--font-sans), sans-serif;
     letter-spacing: -0.025em;
   }
 
@@ -25,19 +25,19 @@
   select:focus,
   textarea:focus {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(97, 97, 255, 0.25);
+    box-shadow: 0 0 0 2px rgba(97, 97, 255, 0.28);
   }
 
   .dark input:focus,
   .dark select:focus,
   .dark textarea:focus {
-    box-shadow: 0 0 0 2px rgba(121, 121, 255, 0.35);
+    box-shadow: 0 0 0 2px rgba(116, 116, 255, 0.4);
   }
 }
 
-/* monday.com Work OS global token elevation */
+/* monday.com Vibe × Pure Black Dark Mode global surface overrides */
 .edugo-shell .bg-white.border-slate-200 {
-  border-color: #e6e9ef;
+  border-color: #e2e6f0;
   box-shadow: 0 2px 8px -2px rgba(50, 51, 56, 0.05);
 }
 
@@ -56,7 +56,7 @@
 }
 
 .dark .edugo-shell .hover\:bg-blue-500:hover {
-  background-color: #7474ff;
+  background-color: #7575ff;
 }
 
 .edugo-shell table thead {
@@ -68,20 +68,72 @@
 }
 
 .dark .edugo-shell table thead {
-  background-color: #1c203d;
+  background-color: #14151b;
   color: #9699a6;
 }
 
-.dark .edugo-shell .dark\:bg-slate-900 {
-  background-color: #212542;
+/* Pure deep black surfaces in dark mode across all modules */
+.dark .edugo-shell .dark\:bg-slate-900,
+.dark .edugo-shell .dark\:bg-\[\#212542\],
+.dark .edugo-shell .dark\:bg-\[\#1C203D\] {
+  background-color: #111217;
 }
 
-.dark .edugo-shell .dark\:border-slate-800 {
-  border-color: #30355b;
+.dark .edugo-shell .dark\:bg-slate-950,
+.dark .edugo-shell .dark\:bg-\[\#181B34\] {
+  background-color: #090A0D;
 }
 
-.dark .edugo-shell .dark\:bg-slate-950 {
-  background-color: #181b34;
+.dark .edugo-shell .dark\:border-slate-800,
+.dark .edugo-shell .dark\:border-\[\#30355B\] {
+  border-color: #23252F;
+}
+
+.dark .edugo-shell .dark\:divide-\[\#30355B\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #23252F;
+}
+
+/* monday.com iconic status pill fold effect */
+.monday-status-pill {
+  position: relative;
+  overflow: hidden;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.monday-status-pill:hover {
+  filter: brightness(0.95);
+}
+
+.monday-status-pill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 0 0 0;
+  border-color: transparent rgba(255, 255, 255, 0.45) transparent transparent;
+  transition: border-width 150ms ease;
+}
+
+.monday-status-pill:hover::after {
+  border-width: 0 10px 10px 0;
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-pop {
+  animation: modalPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Subtle architectural dot grid for Login canvas */
@@ -119,5 +171,5 @@
   background: transparent;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  @apply bg-[#C3C6D4] dark:bg-[#383E68] rounded-full;
+  @apply bg-[#C3C6D4] dark:bg-[#2E303D] rounded-full;
 }

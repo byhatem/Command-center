@@ -554,11 +554,15 @@ export default function ProjectView() {
                     ) : (
                       <>
                         {/* Mobile Cards (< md) */}
-                        <div className="md:hidden divide-y divide-[#E6E9EF] dark:divide-[#30355B]">
+                        <div className="md:hidden divide-y divide-[#E6E9EF] dark:divide-[#23252F]">
                           {grp.items.map((t) => {
                             const dep = depInfoMap.get(t.id);
                             return (
-                              <div key={t.id} className="p-3.5 space-y-2.5 text-xs">
+                              <div
+                                key={t.id}
+                                onClick={() => openEdit(t)}
+                                className="p-3.5 space-y-2.5 text-xs cursor-pointer active:bg-[#F6F7FB] dark:active:bg-white/[0.03] transition"
+                              >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1.5 mb-1">
@@ -567,14 +571,11 @@ export default function ProjectView() {
                                       </span>
                                       <span className="text-[11px] text-[#676879] truncate">{t.epic}</span>
                                     </div>
-                                    <button
-                                      onClick={() => openEdit(t)}
-                                      className="font-bold text-sm text-left text-[#323338] dark:text-white leading-snug"
-                                    >
+                                    <div className="font-bold text-sm text-left text-[#323338] dark:text-white leading-snug">
                                       {t.titre}
-                                    </button>
+                                    </div>
                                   </div>
-                                  <div className="flex items-center gap-1 shrink-0">
+                                  <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                                     <button onClick={() => openEdit(t)} className="p-1.5 rounded-lg text-[#676879] hover:text-[#6161FF]">
                                       <Pencil className="w-3.5 h-3.5" />
                                     </button>
@@ -594,13 +595,13 @@ export default function ProjectView() {
                                   </div>
                                 )}
 
-                                <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                                   <MondayStatusSelect
                                     value={t.statut}
                                     options={TASK_STATUSES}
                                     onChange={(val) => moveTask(t.id, val)}
                                   />
-                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F6F7FB] dark:bg-[#181B34]">
+                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F6F7FB] dark:bg-[#17181E]">
                                     <OwnerAvatar name={t.assignee} size="xs" />
                                     <span className="text-[11px] font-semibold">{t.assignee || "Non assigné"}</span>
                                   </div>
@@ -820,7 +821,8 @@ export default function ProjectView() {
                           key={t.id}
                           draggable
                           onDragStart={(e) => e.dataTransfer.setData("taskId", t.id)}
-                          className="p-3 rounded-xl bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] hover:border-[#6161FF] cursor-grab space-y-2 shadow-card text-xs"
+                          onClick={() => openEdit(t)}
+                          className="p-3 rounded-xl bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] hover:border-[#6161FF] hover:-translate-y-0.5 hover:shadow-md cursor-pointer space-y-2 shadow-card text-xs transition"
                         >
                           <div className="flex items-center justify-between gap-1">
                             <div className="flex items-center gap-1">
@@ -834,7 +836,7 @@ export default function ProjectView() {
                                 {axeMeta?.label || t.axe}
                               </span>
                             </div>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                               <button onClick={() => openEdit(t)} className="text-[#9699A6] hover:text-[#6161FF]">
                                 <Pencil className="w-3 h-3" />
                               </button>
@@ -880,12 +882,14 @@ export default function ProjectView() {
                             )}
                           </div>
 
-                          <MondayStatusSelect
-                            compact
-                            value={t.statut}
-                            options={TASK_STATUSES}
-                            onChange={(val) => moveTask(t.id, val)}
-                          />
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <MondayStatusSelect
+                              compact
+                              value={t.statut}
+                              options={TASK_STATUSES}
+                              onChange={(val) => moveTask(t.id, val)}
+                            />
+                          </div>
                         </div>
                       );
                     })}
@@ -1064,16 +1068,27 @@ export default function ProjectView() {
 
       {/* ==================== CREATE / EDIT TASK MODAL (WITH DEPENDENCIES & TIMELINE) ==================== */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-[#181B34]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div
+          onClick={() => setShowModal(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={saveTask}
-            className="bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3.5 text-xs shadow-2xl"
+            className="animate-modal-pop bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3.5 text-xs shadow-2xl"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#E6E9EF] dark:border-[#30355B]">
-              <h2 className="text-base font-extrabold text-[#323338] dark:text-white">
+            <div className="sm:hidden flex justify-center -mt-1 pb-1">
+              <div className="w-10 h-1 rounded-full bg-[#C3C6D4] dark:bg-[#2F3241]" />
+            </div>
+            <div className="flex items-center justify-between pb-2 border-b border-[#E6E9EF] dark:border-[#23252F]">
+              <h2 className="font-display text-base font-bold text-[#323338] dark:text-white">
                 {editingId ? "Modifier la Tâche & Dépendances" : "Nouvelle Tâche Roadmap"}
               </h2>
-              <button type="button" onClick={() => setShowModal(false)}>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="p-1.5 rounded-lg hover:bg-[#F6F7FB] dark:hover:bg-white/10"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>

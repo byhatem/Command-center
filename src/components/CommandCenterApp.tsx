@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  LayoutDashboard,
-  Building2,
-  Calendar,
-  FileText,
-  BookOpen,
-  Kanban,
+  LayoutGrid,
+  GraduationCap,
+  CalendarRange,
+  Receipt,
+  BookMarked,
+  FolderKanban,
   ShieldCheck,
   LogOut,
   Sun,
@@ -19,6 +19,9 @@ import {
   Menu,
   X,
   ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
 } from "lucide-react";
 import EdugoLogo from "./EdugoLogo";
 import CockpitView from "./CockpitView";
@@ -46,6 +49,8 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
   const [dark, setDark] = useState(false);
   const [showSec, setShowSec] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [quickCreateOpen, setQuickCreateOpen] = useState(false);
 
   // Cross-module bridges
   const [prefillSchool, setPrefillSchool] = useState<SchoolItem | null>(null);
@@ -103,6 +108,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
         setCmdOpen(false);
         setNotifOpen(false);
         setMobileMenuOpen(false);
+        setQuickCreateOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -146,28 +152,28 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
 
   const navGroups: Array<{
     label: string;
-    items: Array<{ id: TabId; label: string; badge?: string; accent: string; Icon: typeof LayoutDashboard }>;
+    items: Array<{ id: TabId; label: string; badge?: string; accent: string; Icon: typeof LayoutGrid }>;
   }> = [
     {
       label: "Espace de travail",
-      items: [{ id: "cockpit", label: "Dashboard", accent: "#6161FF", Icon: LayoutDashboard }],
+      items: [{ id: "cockpit", label: "Dashboard", accent: "#6161FF", Icon: LayoutGrid }],
     },
     {
       label: "CRM & Croissance B2B",
       items: [
-        { id: "crm", label: "CRM Écoles", badge: "660", accent: "#00C875", Icon: Building2 },
-        { id: "agenda", label: "Agenda & Tournées", accent: "#A25DDC", Icon: Calendar },
+        { id: "crm", label: "CRM Écoles", badge: "660", accent: "#00C875", Icon: GraduationCap },
+        { id: "agenda", label: "Agenda & Tournées", accent: "#A25DDC", Icon: CalendarRange },
       ],
     },
     {
       label: "Finance & Commercial",
-      items: [{ id: "billing", label: "Facturation TN", accent: "#FDAB3D", Icon: FileText }],
+      items: [{ id: "billing", label: "Facturation TN", accent: "#FDAB3D", Icon: Receipt }],
     },
     {
       label: "Work OS · Contenu & Produit",
       items: [
-        { id: "cms", label: "Studio CNP & CMS", badge: "201", accent: "#0086C0", Icon: BookOpen },
-        { id: "project", label: "Roadmap & Projet", accent: "#E2445C", Icon: Kanban },
+        { id: "cms", label: "Studio CNP & CMS", badge: "201", accent: "#0086C0", Icon: BookMarked },
+        { id: "project", label: "Roadmap & Gantt", accent: "#E2445C", Icon: FolderKanban },
       ],
     },
   ];
@@ -176,7 +182,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
     cockpit: {
       crumb: "EDUGO Work OS",
       title: "Dashboard Direction",
-      sub: "Vue consolidée monday-style : pipeline B2B, trésorerie TND, santé production CNP et roadmap.",
+      sub: "Graphiques live, pipeline B2B, trésorerie TND, santé production CNP et roadmap produit.",
       accent: "#6161FF",
     },
     crm: {
@@ -200,7 +206,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
     cms: {
       crumb: "Work OS · Pédagogie",
       title: "Studio CNP · Mini-Projets & CMS",
-      sub: "Pilotez chaque manuel CNP comme un mini-projet : groupes colorés, chapitres (subitems), dépendances, Gantt et CMS.",
+      sub: "Pilotez chaque manuel CNP comme un mini-projet : groupes colorés, subitems chapitres, dépendances, Gantt et CMS.",
       accent: "#0086C0",
     },
     project: {
@@ -213,31 +219,59 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
 
   const currentMeta = pageMeta[activeTab];
 
-  const sidebarContent = (
+  const renderSidebarInner = (compact: boolean, isMobileDrawer = false) => (
     <>
-      <div className="space-y-5">
-        {/* Brand */}
-        <div className="flex items-center justify-between px-1.5 pt-0.5">
-          <div className="flex items-center gap-2.5">
-            <EdugoLogo size={32} />
-            <div>
-              <div className="font-extrabold text-[15px] leading-tight tracking-tight text-[#323338] dark:text-white flex items-center gap-1.5">
-                <span>EDUGO</span>
-                <span className="px-1.5 py-0.5 rounded-md bg-[#6161FF]/12 text-[#6161FF] text-[9px] font-bold uppercase tracking-wider">
-                  Work OS
-                </span>
-              </div>
-              <div className="text-[10px] text-[#676879] dark:text-[#9699A6] font-medium">CRM · CMS · Projets</div>
+      <div className="space-y-4">
+        {/* Brand Row — Logo NEVER overlapped by any close/collapse button */}
+        <div
+          className={`flex items-center ${
+            compact ? "justify-center" : "justify-between"
+          } gap-3 px-1 pt-0.5`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="shrink-0">
+              <EdugoLogo size={compact ? 36 : 34} />
             </div>
+            {!compact && (
+              <div className="min-w-0">
+                <div className="font-display font-extrabold text-[15px] leading-tight tracking-tight text-[#323338] dark:text-white flex items-center gap-1.5">
+                  <span>EDUGO</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#6161FF]/15 text-[#6161FF] text-[9px] font-bold uppercase tracking-wider">
+                    OS
+                  </span>
+                </div>
+                <div className="text-[11px] text-[#676879] dark:text-[#9699A6] font-medium truncate">
+                  Workspace Tunisie
+                </div>
+              </div>
+            )}
           </div>
-          <button
-            onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#676879]"
-            aria-label="Fermer le menu"
-          >
-            <X className="w-4 h-4" />
-          </button>
+
+          {isMobileDrawer && (
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-w-[38px] min-h-[38px] rounded-xl bg-[#F6F7FB] dark:bg-[#191A21] border border-[#E2E6F0] dark:border-[#262832] inline-flex items-center justify-center text-[#4B4E69] dark:text-[#D5D8E0] shrink-0"
+              aria-label="Fermer le menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
+
+        {/* Universal Quick Create Button */}
+        <button
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setQuickCreateOpen(true);
+          }}
+          title="Création rapide"
+          className={`w-full min-h-[42px] rounded-xl bg-[#6161FF] hover:bg-[#4B4BE8] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition ${
+            compact ? "px-0" : "px-3"
+          }`}
+        >
+          <Plus className="w-5 h-5 shrink-0" />
+          {!compact && <span>Création rapide</span>}
+        </button>
 
         {/* Search Trigger */}
         <button
@@ -245,59 +279,73 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
             setMobileMenuOpen(false);
             setCmdOpen(true);
           }}
-          className="w-full px-3 py-2 rounded-xl border border-[#E6E9EF] dark:border-[#30355B] bg-[#F6F7FB] dark:bg-[#181B34] text-xs text-[#676879] dark:text-[#9699A6] flex items-center justify-between hover:border-[#6161FF]/50 transition"
+          title="Recherche rapide (⌘K)"
+          className={`w-full min-h-[40px] rounded-xl border border-[#E2E6F0] dark:border-[#23252F] bg-[#F6F7FB] dark:bg-[#090A0D] text-xs text-[#676879] dark:text-[#9699A6] flex items-center ${
+            compact ? "justify-center px-0" : "justify-between px-3"
+          } hover:border-[#6161FF]/50 transition`}
         >
           <span className="inline-flex items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-[#6161FF]" /> Recherche rapide…
+            <Search className="w-4 h-4 text-[#6161FF]" />
+            {!compact && <span>Rechercher…</span>}
           </span>
-          <kbd className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] font-mono text-[10px] text-[#676879]">
-            ⌘K
-          </kbd>
+          {!compact && (
+            <kbd className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#17181E] border border-[#E2E6F0] dark:border-[#262832] font-mono text-[10px]">
+              ⌘K
+            </kbd>
+          )}
         </button>
 
-        {/* Grouped Navigation */}
-        <nav className="space-y-4">
+        {/* Grouped Navigation with Larger Distinct Icons */}
+        <nav className="space-y-3.5">
           {navGroups.map((group) => (
             <div key={group.label} className="space-y-1">
-              <div className="px-2.5 text-[10px] font-bold uppercase tracking-[0.07em] text-[#9699A6]">
-                {group.label}
-              </div>
+              {!compact && (
+                <div className="px-2 text-[10px] font-bold uppercase tracking-[0.07em] text-[#9699A6]">
+                  {group.label}
+                </div>
+              )}
               {group.items.map(({ id, label, badge, accent, Icon }) => {
                 const isActive = activeTab === id;
                 return (
                   <button
                     key={id}
+                    title={label}
                     onClick={() => {
                       setActiveTab(id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`relative w-full px-2.5 py-2 rounded-xl text-[13px] flex items-center justify-between gap-2 transition ${
+                    className={`relative w-full py-2 rounded-xl text-[13px] flex items-center ${
+                      compact ? "justify-center px-1" : "justify-between px-2"
+                    } gap-2.5 transition ${
                       isActive
                         ? "bg-[#ECEEFF] dark:bg-[#6161FF]/20 text-[#323338] dark:text-white font-bold"
-                        : "text-[#4B4E69] dark:text-[#B0B4C8] hover:bg-[#F6F7FB] dark:hover:bg-white/[0.05] hover:text-[#323338] dark:hover:text-white font-medium"
+                        : "text-[#4B4E69] dark:text-[#B5B8C6] hover:bg-[#F6F7FB] dark:hover:bg-white/[0.06] hover:text-[#323338] dark:hover:text-white font-medium"
                     }`}
                   >
                     {isActive && (
                       <span
                         style={{ backgroundColor: accent }}
-                        className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full"
+                        className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full"
                       />
                     )}
                     <span className="inline-flex items-center gap-2.5 min-w-0">
                       <span
-                        style={{ backgroundColor: isActive ? accent : `${accent}20`, color: isActive ? "#fff" : accent }}
-                        className="w-6 h-6 rounded-lg inline-flex items-center justify-center shrink-0 transition"
+                        style={{
+                          backgroundColor: isActive ? accent : `${accent}1F`,
+                          color: isActive ? "#ffffff" : accent,
+                        }}
+                        className="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 transition"
                       >
-                        <Icon className="w-3.5 h-3.5" />
+                        <Icon className="w-[18px] h-[18px]" strokeWidth={2.1} />
                       </span>
-                      <span className="truncate">{label}</span>
+                      {!compact && <span className="truncate">{label}</span>}
                     </span>
-                    {badge && (
+                    {!compact && badge && (
                       <span
-                        className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                        className={`font-mono text-[10px] px-2 py-0.5 rounded-full font-bold ${
                           isActive
-                            ? "bg-white dark:bg-[#181B34] text-[#6161FF]"
-                            : "bg-[#F6F7FB] dark:bg-[#181B34] text-[#676879] dark:text-[#9699A6]"
+                            ? "bg-white dark:bg-[#090A0D] text-[#6161FF]"
+                            : "bg-[#F6F7FB] dark:bg-[#17181E] text-[#676879] dark:text-[#9699A6]"
                         }`}
                       >
                         {badge}
@@ -311,56 +359,63 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
         </nav>
       </div>
 
-      {/* Footer: 2FA + User Profile */}
-      <div className="space-y-2.5 pt-4 border-t border-[#E6E9EF] dark:border-[#30355B]">
+      {/* Footer: Security + Theme + User */}
+      <div className="space-y-2.5 pt-4 border-t border-[#E2E6F0] dark:border-[#23252F]">
         <button
+          title="Sécurité & Équipe"
           onClick={() => {
             setMobileMenuOpen(false);
             setShowSec(true);
           }}
-          className="w-full px-3 py-2 rounded-xl bg-[#F6F7FB] dark:bg-[#181B34] border border-[#E6E9EF] dark:border-[#30355B] hover:border-[#6161FF]/50 text-xs flex items-center justify-between transition"
+          className={`w-full py-2 rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E2E6F0] dark:border-[#262832] hover:border-[#6161FF]/50 text-xs flex items-center ${
+            compact ? "justify-center px-0" : "justify-between px-3"
+          } transition`}
         >
-          <span className="inline-flex items-center gap-2 font-semibold text-[#323338] dark:text-[#D5D8E0]">
-            <ShieldCheck className={`w-4 h-4 ${user.totpEnabled ? "text-[#00C875]" : "text-[#FDAB3D]"}`} />
-            Sécurité &amp; Équipe
+          <span className="inline-flex items-center gap-2 font-semibold text-[#323338] dark:text-[#E2E4EC]">
+            <ShieldCheck className={`w-5 h-5 ${user.totpEnabled ? "text-[#00C875]" : "text-[#FDAB3D]"}`} />
+            {!compact && <span>Sécurité &amp; Équipe</span>}
           </span>
-          <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-              user.totpEnabled
-                ? "bg-[#00C875]/15 text-[#00995A] dark:text-[#00C875]"
-                : "bg-[#FDAB3D]/20 text-[#B86E00] dark:text-[#FDAB3D]"
-            }`}
-          >
-            {user.totpEnabled ? "2FA ✓" : "Off"}
-          </span>
+          {!compact && (
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                user.totpEnabled
+                  ? "bg-[#00C875]/15 text-[#00995A] dark:text-[#00C875]"
+                  : "bg-[#FDAB3D]/20 text-[#B86E00] dark:text-[#FDAB3D]"
+              }`}
+            >
+              {user.totpEnabled ? "2FA ✓" : "Off"}
+            </span>
+          )}
         </button>
 
-        <div className="flex items-center justify-between px-1.5 py-1 text-xs">
+        <div className={`flex items-center ${compact ? "flex-col gap-2" : "justify-between px-1"} py-1 text-xs`}>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-full bg-[#6161FF] text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-8 h-8 rounded-full bg-[#6161FF] text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm">
               {user.name.slice(0, 1).toUpperCase()}
             </div>
-            <div className="min-w-0">
-              <div className="font-bold text-[#323338] dark:text-white truncate leading-tight">
-                {user.name}
+            {!compact && (
+              <div className="min-w-0">
+                <div className="font-bold text-[#323338] dark:text-white truncate leading-tight">
+                  {user.name}
+                </div>
+                <div className="text-[10px] text-[#676879] dark:text-[#9699A6] truncate">{user.role}</div>
               </div>
-              <div className="text-[10px] text-[#676879] dark:text-[#9699A6] truncate">{user.role}</div>
-            </div>
+            )}
           </div>
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={toggleTheme}
-              className="p-1.5 rounded-lg hover:bg-[#F6F7FB] dark:hover:bg-white/10 text-[#676879] dark:text-[#9699A6]"
-              title="Changer de thème"
+              className="w-8 h-8 rounded-lg hover:bg-[#F6F7FB] dark:hover:bg-white/10 text-[#676879] dark:text-[#B5B8C6] inline-flex items-center justify-center"
+              title={dark ? "Passer en mode clair" : "Passer en mode sombre (noir)"}
             >
-              {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               onClick={logout}
-              className="p-1.5 rounded-lg hover:bg-[#E2445C]/10 text-[#676879] hover:text-[#E2445C]"
+              className="w-8 h-8 rounded-lg hover:bg-[#E2445C]/15 text-[#676879] hover:text-[#E2445C] inline-flex items-center justify-center"
               title="Se déconnecter"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -368,30 +423,30 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
     </>
   );
 
-  const mobileBottomTabs: Array<{ id: TabId; label: string; accent: string; Icon: typeof LayoutDashboard }> = [
-    { id: "cockpit", label: "Board", accent: "#6161FF", Icon: LayoutDashboard },
-    { id: "crm", label: "CRM", accent: "#00C875", Icon: Building2 },
-    { id: "agenda", label: "Agenda", accent: "#A25DDC", Icon: Calendar },
-    { id: "billing", label: "Finance", accent: "#FDAB3D", Icon: FileText },
-    { id: "cms", label: "CNP", accent: "#0086C0", Icon: BookOpen },
-    { id: "project", label: "Projet", accent: "#E2445C", Icon: Kanban },
+  const mobileBottomTabs: Array<{ id: TabId; label: string; accent: string; Icon: typeof LayoutGrid }> = [
+    { id: "cockpit", label: "Board", accent: "#6161FF", Icon: LayoutGrid },
+    { id: "crm", label: "CRM", accent: "#00C875", Icon: GraduationCap },
+    { id: "agenda", label: "Agenda", accent: "#A25DDC", Icon: CalendarRange },
+    { id: "billing", label: "Finance", accent: "#FDAB3D", Icon: Receipt },
+    { id: "cms", label: "CNP", accent: "#0086C0", Icon: BookMarked },
+    { id: "project", label: "Projet", accent: "#E2445C", Icon: FolderKanban },
   ];
 
   return (
-    <div className="edugo-shell min-h-screen flex flex-col lg:flex-row bg-[#F6F7FB] dark:bg-[#181B34] text-[#323338] dark:text-[#EEF0FA] max-w-full overflow-x-hidden">
+    <div className="edugo-shell min-h-screen flex flex-col lg:flex-row bg-[#ECEFF8] dark:bg-[#050507] text-[#323338] dark:text-[#F4F5F8] max-w-full overflow-x-hidden lg:p-2.5 lg:gap-2.5">
       {/* Mobile Sticky Top Bar (< lg) */}
-      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-3 py-2 bg-white/95 dark:bg-[#1C203D]/95 backdrop-blur border-b border-[#E6E9EF] dark:border-[#30355B] shadow-sm">
+      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-3 py-2 bg-white/95 dark:bg-[#0D0E12]/95 backdrop-blur border-b border-[#E2E6F0] dark:border-[#23252F] shadow-sm">
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] shrink-0"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E2E6F0] dark:border-[#262832] shrink-0"
             aria-label="Ouvrir le menu"
           >
-            <Menu className="w-4 h-4" />
+            <Menu className="w-5 h-5" />
           </button>
-          <EdugoLogo size={26} />
+          <EdugoLogo size={28} />
           <div className="min-w-0">
-            <div className="font-bold text-xs tracking-tight truncate flex items-center gap-1.5">
+            <div className="font-display font-bold text-xs tracking-tight truncate flex items-center gap-1.5">
               <span style={{ backgroundColor: currentMeta.accent }} className="w-2 h-2 rounded-full shrink-0" />
               <span className="truncate">{currentMeta.title}</span>
             </div>
@@ -400,8 +455,15 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
+            onClick={() => setQuickCreateOpen(true)}
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#6161FF] text-white shadow-sm"
+            aria-label="Création rapide"
+          >
+            <Plus className="w-5 h-5" />
+          </button>
+          <button
             onClick={() => setCmdOpen(true)}
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] text-[#4B4E69] dark:text-[#B0B4C8]"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E2E6F0] dark:border-[#262832] text-[#4B4E69] dark:text-[#B5B8C6]"
             aria-label="Recherche globale"
           >
             <Search className="w-4 h-4" />
@@ -411,7 +473,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
               setNotifOpen((o) => !o);
               loadNotifications();
             }}
-            className="relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] text-[#4B4E69] dark:text-[#B0B4C8]"
+            className="relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E2E6F0] dark:border-[#262832] text-[#4B4E69] dark:text-[#B5B8C6]"
             aria-label="Alertes"
           >
             <Bell className="w-4 h-4" />
@@ -428,34 +490,47 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden fixed inset-0 z-50 bg-[#181B34]/55 backdrop-blur-[2px] flex"
+          className="lg:hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex"
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="w-[280px] max-w-[86vw] h-full bg-white dark:bg-[#1C203D] border-r border-[#E6E9EF] dark:border-[#30355B] flex flex-col justify-between p-4 overflow-y-auto shadow-2xl"
+            className="w-[292px] max-w-[86vw] h-full bg-white dark:bg-[#0D0E12] border-r border-[#E2E6F0] dark:border-[#23252F] flex flex-col justify-between p-4 overflow-y-auto shadow-2xl"
           >
-            {sidebarContent}
+            {renderSidebarInner(false, true)}
           </aside>
         </div>
       )}
 
-      {/* Desktop Sidebar (lg+) */}
-      <aside className="hidden lg:flex w-[256px] shrink-0 border-r border-[#E6E9EF] dark:border-[#30355B] bg-white dark:bg-[#1C203D] flex-col justify-between p-4 sticky top-0 h-screen">
-        {sidebarContent}
+      {/* Desktop Collapsible Surface Sidebar (lg+) with Floating Edge Handle */}
+      <aside
+        className={`hidden lg:flex relative shrink-0 rounded-2xl border border-[#E2E6F0] dark:border-[#23252F] bg-white dark:bg-[#0D0E12] flex-col justify-between p-3.5 sticky top-2.5 h-[calc(100vh-20px)] shadow-card transition-all duration-200 ${
+          sidebarCollapsed ? "w-[78px]" : "w-[264px]"
+        }`}
+      >
+        {/* Edge Collapse Toggle — anchored cleanly on the right border, NEVER touches logo */}
+        <button
+          onClick={() => setSidebarCollapsed((c) => !c)}
+          title={sidebarCollapsed ? "Étendre la barre latérale" : "Réduire la barre latérale"}
+          className="absolute -right-3.5 top-7 z-20 w-7 h-7 rounded-full bg-white dark:bg-[#17181E] border border-[#E2E6F0] dark:border-[#2E303D] shadow-md flex items-center justify-center text-[#676879] dark:text-[#D5D8E0] hover:border-[#6161FF] hover:text-[#6161FF] transition"
+        >
+          {sidebarCollapsed ? <PanelLeftOpen className="w-3.5 h-3.5" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
+        </button>
+
+        {renderSidebarInner(sidebarCollapsed, false)}
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 min-w-0 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-6 pb-28 lg:pb-8 space-y-4 sm:space-y-5 overflow-x-hidden max-w-[1640px] mx-auto w-full">
-        {/* monday.com-style Board Header */}
-        <header className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#E6E9EF] dark:border-[#30355B]">
+      {/* Main Content Surface Sheet */}
+      <main className="flex-1 min-w-0 bg-white dark:bg-[#0D0E12] lg:rounded-2xl lg:border border-[#E2E6F0] dark:border-[#23252F] lg:shadow-card px-3 py-4 sm:px-6 sm:py-6 lg:px-7 lg:py-6 pb-28 lg:pb-8 space-y-4 sm:space-y-5 overflow-x-hidden max-w-[1640px] mx-auto w-full">
+        {/* monday.com Board Header */}
+        <header className="flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-[#E2E6F0] dark:border-[#23252F]">
           <div className="min-w-0 space-y-1">
             <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-semibold text-[#676879] dark:text-[#9699A6]">
-              <span style={{ backgroundColor: currentMeta.accent }} className="w-2 h-2 rounded-full" />
+              <span style={{ backgroundColor: currentMeta.accent }} className="w-2.5 h-2.5 rounded-full" />
               <span>{currentMeta.crumb}</span>
               <ChevronRight className="w-3 h-3" />
               <span className="text-[#323338] dark:text-white">{currentMeta.title}</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#323338] dark:text-white truncate">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#323338] dark:text-white truncate">
               {currentMeta.title}
             </h1>
             <p className="text-xs text-[#676879] dark:text-[#9699A6] line-clamp-2">{currentMeta.sub}</p>
@@ -467,9 +542,9 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                 setNotifOpen((o) => !o);
                 loadNotifications();
               }}
-              className="relative px-3.5 py-2 rounded-xl bg-white dark:bg-[#212542] border border-[#E6E9EF] dark:border-[#30355B] hover:border-[#6161FF]/50 inline-flex items-center gap-2 font-semibold text-[#323338] dark:text-white transition shadow-card"
+              className="relative px-3.5 py-2 rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E2E6F0] dark:border-[#262832] hover:border-[#6161FF]/50 inline-flex items-center gap-2 font-semibold text-[#323338] dark:text-white transition"
             >
-              <Bell className="w-3.5 h-3.5 text-[#6161FF]" />
+              <Bell className="w-4 h-4 text-[#6161FF]" />
               <span>Alertes</span>
               {notifs.length > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-[#E2445C] text-white text-[10px] font-bold">
@@ -477,7 +552,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                 </span>
               )}
             </button>
-            <span className="px-3 py-2 rounded-xl bg-[#ECEEFF] dark:bg-[#6161FF]/15 text-[#6161FF] dark:text-[#A5A6FF] font-mono text-[11px] font-bold">
+            <span className="px-3 py-2 rounded-xl bg-[#ECEEFF] dark:bg-[#6161FF]/20 text-[#6161FF] dark:text-[#A5A6FF] font-mono text-[11px] font-bold">
               TND · Tunisie
             </span>
           </div>
@@ -485,25 +560,23 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
 
         {/* Responsive Notification Popover */}
         {notifOpen && (
-          <div onClick={() => setNotifOpen(false)} className="fixed inset-0 z-40 bg-black/20 lg:bg-transparent">
+          <div onClick={() => setNotifOpen(false)} className="fixed inset-0 z-40 bg-black/30 lg:bg-transparent">
             <div
               onClick={(e) => e.stopPropagation()}
-              className="fixed inset-x-3 top-14 sm:left-auto sm:right-8 sm:top-20 sm:w-96 rounded-2xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#252834] shadow-elevated overflow-hidden text-xs"
+              className="fixed inset-x-3 top-14 sm:left-auto sm:right-8 sm:top-20 sm:w-96 rounded-2xl bg-white dark:bg-[#14151B] border border-[#E2E6F0] dark:border-[#262832] shadow-elevated overflow-hidden text-xs animate-modal-pop"
             >
-              <div className="px-4 py-3 border-b border-[#EEECE6] dark:border-[#21242E] flex items-center justify-between">
-                <span className="font-semibold">Notifications ({notifs.length})</span>
+              <div className="px-4 py-3 border-b border-[#E2E6F0] dark:border-[#23252F] flex items-center justify-between">
+                <span className="font-bold">Notifications ({notifs.length})</span>
                 <button
                   onClick={() => setNotifOpen(false)}
-                  className="text-[#8A8E99] hover:text-[#141519] dark:hover:text-white"
+                  className="text-[#676879] hover:text-[#323338] dark:hover:text-white font-semibold"
                 >
                   Fermer
                 </button>
               </div>
-              <div className="max-h-80 overflow-y-auto divide-y divide-[#F0EFEA] dark:divide-[#1E212B]">
+              <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E6F0] dark:divide-[#23252F]">
                 {notifs.length === 0 ? (
-                  <div className="p-6 text-center text-[#8A8E99]">
-                    Aucune alerte en attente.
-                  </div>
+                  <div className="p-6 text-center text-[#9699A6]">Aucune alerte en attente.</div>
                 ) : (
                   notifs.map((n) => (
                     <button
@@ -513,20 +586,20 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                         setActiveTab(n.targetTab);
                         setNotifOpen(false);
                       }}
-                      className="w-full text-left px-4 py-3 hover:bg-[#F7F6F3] dark:hover:bg-white/[0.03] flex items-start gap-2.5 transition"
+                      className="w-full text-left px-4 py-3 hover:bg-[#F6F7FB] dark:hover:bg-white/[0.04] flex items-start gap-2.5 transition"
                     >
                       <AlertTriangle
                         className={`w-4 h-4 shrink-0 mt-0.5 ${
                           n.level === "danger"
-                            ? "text-rose-600"
+                            ? "text-[#E2445C]"
                             : n.level === "warning"
-                            ? "text-amber-600"
-                            : "text-[#0F766E]"
+                            ? "text-[#FDAB3D]"
+                            : "text-[#00C875]"
                         }`}
                       />
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#141519] dark:text-white truncate">{n.title}</div>
-                        <div className="text-[11px] text-[#636670] dark:text-[#8A8E99] truncate">{n.detail}</div>
+                        <div className="font-bold text-[#323338] dark:text-white truncate">{n.title}</div>
+                        <div className="text-[11px] text-[#676879] dark:text-[#9699A6] truncate">{n.detail}</div>
                       </div>
                     </button>
                   ))
@@ -571,17 +644,17 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
         {activeTab === "project" && <ProjectView />}
       </main>
 
-      {/* Mobile Bottom Navigation Bar (< lg) */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C203D]/95 backdrop-blur border-t border-[#E6E9EF] dark:border-[#30355B] grid grid-cols-6 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(24,27,52,0.06)]">
+      {/* Mobile Bottom Navigation Bar (< lg) with Larger Icons */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0D0E12]/95 backdrop-blur border-t border-[#E2E6F0] dark:border-[#23252F] grid grid-cols-6 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.12)]">
         {mobileBottomTabs.map(({ id, label, accent, Icon }) => {
           const isActive = activeTab === id;
           return (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 px-0.5 rounded-xl text-[10px] font-bold transition ${
+              className={`relative min-h-[52px] flex flex-col items-center justify-center gap-1 py-1 px-0.5 rounded-xl text-[10px] font-bold transition ${
                 isActive
-                  ? "text-[#323338] dark:text-white bg-[#ECEEFF] dark:bg-[#6161FF]/25"
+                  ? "text-[#323338] dark:text-white bg-[#ECEEFF] dark:bg-[#6161FF]/20"
                   : "text-[#676879] dark:text-[#9699A6]"
               }`}
             >
@@ -591,12 +664,103 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                   className="absolute top-0 inset-x-3 h-0.5 rounded-b-full"
                 />
               )}
-              <Icon className="w-4 h-4" style={{ color: isActive ? accent : undefined }} />
+              <Icon className="w-5 h-5" strokeWidth={2.1} style={{ color: isActive ? accent : undefined }} />
               <span className="truncate max-w-full">{label}</span>
             </button>
           );
         })}
       </nav>
+
+      {/* Universal Quick-Create Popup / Bottom Sheet */}
+      {quickCreateOpen && (
+        <div
+          onClick={() => setQuickCreateOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-2 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#111217] border border-[#E2E6F0] dark:border-[#262832] shadow-2xl overflow-hidden animate-modal-pop"
+          >
+            <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+              <span className="w-10 h-1.5 rounded-full bg-[#C3C6D4] dark:bg-[#2E303D]" />
+            </div>
+            <div className="px-5 py-3.5 border-b border-[#E2E6F0] dark:border-[#23252F] flex items-center justify-between">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#6161FF]">Action rapide</div>
+                <h2 className="font-display text-base font-extrabold text-[#323338] dark:text-white">
+                  Créer ou ouvrir un espace
+                </h2>
+              </div>
+              <button
+                onClick={() => setQuickCreateOpen(false)}
+                className="w-8 h-8 rounded-xl bg-[#F6F7FB] dark:bg-[#191A21] inline-flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 grid grid-cols-1 gap-2 text-xs">
+              {[
+                {
+                  tab: "crm" as TabId,
+                  title: "Prospecter / Ajouter une école",
+                  desc: "Ouvrir le CRM B2B (660 établissements)",
+                  accent: "#00C875",
+                  Icon: GraduationCap,
+                },
+                {
+                  tab: "agenda" as TabId,
+                  title: "Planifier un RDV ou une Visite",
+                  desc: "Agenda chronologique & Google Calendar",
+                  accent: "#A25DDC",
+                  Icon: CalendarRange,
+                },
+                {
+                  tab: "billing" as TabId,
+                  title: "Créer un Devis / Facture A4",
+                  desc: "Builder TND conforme Loi de Finances Tunisie",
+                  accent: "#FDAB3D",
+                  Icon: Receipt,
+                },
+                {
+                  tab: "cms" as TabId,
+                  title: "Créer un Mini-Projet Cours CNP",
+                  desc: "Suivi chapitres (subitems), dépendances & Gantt",
+                  accent: "#0086C0",
+                  Icon: BookMarked,
+                },
+                {
+                  tab: "project" as TabId,
+                  title: "Ajouter une Tâche Roadmap",
+                  desc: "Kanban, frise Gantt & graphe de dépendances",
+                  accent: "#E2445C",
+                  Icon: FolderKanban,
+                },
+              ].map((item) => (
+                <button
+                  key={item.tab}
+                  onClick={() => {
+                    setActiveTab(item.tab);
+                    setQuickCreateOpen(false);
+                  }}
+                  className="p-3 rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] hover:border-[#6161FF] border border-[#E2E6F0] dark:border-[#262832] flex items-center gap-3 text-left transition"
+                >
+                  <span
+                    style={{ backgroundColor: `${item.accent}20`, color: item.accent }}
+                    className="w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0"
+                  >
+                    <item.Icon className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-sm text-[#323338] dark:text-white">{item.title}</div>
+                    <div className="text-[11px] text-[#676879] dark:text-[#9699A6] truncate">{item.desc}</div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#9699A6] shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Security & 2FA Modal */}
       {showSec && (
@@ -612,14 +776,14 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
       {cmdOpen && (
         <div
           onClick={() => setCmdOpen(false)}
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-start justify-center pt-16 sm:pt-24 p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-start justify-center pt-16 sm:pt-24 p-3 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#14161D] border border-[#E5E2DA] dark:border-[#252834] shadow-elevated overflow-hidden"
+            className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#111217] border border-[#E2E6F0] dark:border-[#262832] shadow-elevated overflow-hidden animate-modal-pop"
           >
-            <div className="px-4 py-3 border-b border-[#EEECE6] dark:border-[#21242E] flex items-center gap-2.5">
-              <Search className="w-4 h-4 text-[#8A8E99]" />
+            <div className="px-4 py-3 border-b border-[#E2E6F0] dark:border-[#23252F] flex items-center gap-2.5">
+              <Search className="w-4 h-4 text-[#6161FF]" />
               <input
                 autoFocus
                 value={cmdQ}
@@ -627,11 +791,11 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                 placeholder="Rechercher une école, facture, RDV ou tâche…"
                 className="flex-1 bg-transparent text-sm focus:outline-none focus:shadow-none"
               />
-              <kbd className="text-[10px] font-mono text-[#8A8E99] px-1.5 py-0.5 rounded border border-[#E5E2DA] dark:border-[#252834]">
+              <kbd className="text-[10px] font-mono text-[#9699A6] px-1.5 py-0.5 rounded border border-[#E2E6F0] dark:border-[#262832]">
                 ESC
               </kbd>
             </div>
-            <div className="max-h-80 overflow-y-auto divide-y divide-[#F0EFEA] dark:divide-[#1E212B] text-xs">
+            <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E6F0] dark:divide-[#23252F] text-xs">
               {cmdResults.schools.map((s) => (
                 <button
                   key={s.id}
@@ -640,15 +804,15 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                     setActiveTab("crm");
                     setCmdOpen(false);
                   }}
-                  className="w-full text-left px-4 py-2.5 hover:bg-[#F7F6F3] dark:hover:bg-white/[0.03] flex items-center justify-between gap-2"
+                  className="w-full text-left px-4 py-2.5 hover:bg-[#F6F7FB] dark:hover:bg-white/[0.04] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-semibold truncate">{s.nom}</div>
-                    <div className="text-[11px] text-[#636670] dark:text-[#8A8E99] truncate">
+                    <div className="font-bold truncate">{s.nom}</div>
+                    <div className="text-[11px] text-[#676879] dark:text-[#9699A6] truncate">
                       {s.gouvernorat} · {s.delegation} · {s.vague}
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#F3F1EC] dark:bg-[#1E212B] text-[#585B64] dark:text-[#969AA6] shrink-0">
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#F6F7FB] dark:bg-[#191A21] text-[#676879] shrink-0">
                     {s.id}
                   </span>
                 </button>
@@ -660,17 +824,17 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                     setActiveTab("billing");
                     setCmdOpen(false);
                   }}
-                  className="w-full text-left px-4 py-2.5 hover:bg-[#F7F6F3] dark:hover:bg-white/[0.03] flex items-center justify-between gap-2"
+                  className="w-full text-left px-4 py-2.5 hover:bg-[#F6F7FB] dark:hover:bg-white/[0.04] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-semibold truncate">
+                    <div className="font-bold truncate">
                       {inv.numero} — {inv.clientNom}
                     </div>
-                    <div className="text-[11px] text-[#636670] dark:text-[#8A8E99] font-mono">
+                    <div className="text-[11px] text-[#676879] dark:text-[#9699A6] font-mono">
                       {inv.type} · {inv.statut} · {(inv.netAPayerMillimes / 1000).toFixed(3)} TND
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#0F766E]/10 text-[#0F766E] dark:text-teal-400 shrink-0">
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#FDAB3D]/15 text-[#B86E00] shrink-0">
                     FINANCE
                   </span>
                 </button>
@@ -682,15 +846,15 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                     setActiveTab("agenda");
                     setCmdOpen(false);
                   }}
-                  className="w-full text-left px-4 py-2.5 hover:bg-[#F7F6F3] dark:hover:bg-white/[0.03] flex items-center justify-between gap-2"
+                  className="w-full text-left px-4 py-2.5 hover:bg-[#F6F7FB] dark:hover:bg-white/[0.04] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-semibold truncate">{ap.titre}</div>
-                    <div className="text-[11px] text-[#636670] dark:text-[#8A8E99]">
+                    <div className="font-bold truncate">{ap.titre}</div>
+                    <div className="text-[11px] text-[#676879] dark:text-[#9699A6]">
                       {ap.school.nom} · {new Date(ap.dateDebut).toLocaleDateString("fr-FR")}
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#F3F1EC] dark:bg-[#1E212B] text-[#585B64] shrink-0">
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#A25DDC]/15 text-[#A25DDC] shrink-0">
                     AGENDA
                   </span>
                 </button>
@@ -702,15 +866,15 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                     setActiveTab("project");
                     setCmdOpen(false);
                   }}
-                  className="w-full text-left px-4 py-2.5 hover:bg-[#F7F6F3] dark:hover:bg-white/[0.03] flex items-center justify-between gap-2"
+                  className="w-full text-left px-4 py-2.5 hover:bg-[#F6F7FB] dark:hover:bg-white/[0.04] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-semibold truncate">{t.titre}</div>
-                    <div className="text-[11px] text-[#636670] dark:text-[#8A8E99]">
+                    <div className="font-bold truncate">{t.titre}</div>
+                    <div className="text-[11px] text-[#676879] dark:text-[#9699A6]">
                       {t.epic} · {t.priorite} · {t.statut}
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#F3F1EC] dark:bg-[#1E212B] text-[#585B64] shrink-0">
+                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-[#E2445C]/15 text-[#E2445C] shrink-0">
                     PROJET
                   </span>
                 </button>
@@ -720,10 +884,10 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
                 cmdResults.invoices.length === 0 &&
                 cmdResults.appointments.length === 0 &&
                 cmdResults.tasks.length === 0 && (
-                  <div className="p-5 text-center text-[#8A8E99]">Aucun résultat trouvé.</div>
+                  <div className="p-5 text-center text-[#9699A6]">Aucun résultat trouvé.</div>
                 )}
               {!cmdQ && (
-                <div className="p-3.5 text-[#8A8E99] text-[11px]">
+                <div className="p-3.5 text-[#9699A6] text-[11px]">
                   Accès instantané : essayez « Bouebdelli », « DEV-2026 », « Sfax » ou « D17 »
                 </div>
               )}
