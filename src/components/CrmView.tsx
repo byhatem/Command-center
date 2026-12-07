@@ -737,25 +737,25 @@ export default function CrmView({
             </div>
           )}
 
-          <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-            <span>
-              <strong>{total}</strong> établissement(s) trouvé(s)
+          <div className="px-4 py-3 border-b border-slate-200 dark:border-[#23252F] flex items-center justify-between text-sm text-[#323338] dark:text-[#E5E7EB]">
+            <span className="font-semibold">
+              <strong className="font-extrabold text-[#111827] dark:text-white">{total}</strong> établissement(s) trouvé(s)
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold">
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#2B2E3B] hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-40"
               >
                 Précédent
               </button>
-              <span className="font-mono">
+              <span className="font-mono font-bold">
                 Page {page} / {Math.max(1, Math.ceil(total / 40))}
               </span>
               <button
                 disabled={page * 40 >= total}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#2B2E3B] hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-40"
               >
                 Suivant
               </button>
@@ -871,10 +871,10 @@ export default function CrmView({
           </div>
 
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 dark:bg-[#15161E] border-b border-slate-200 dark:border-[#23252F]">
                 <tr>
-                  <th className="py-2.5 px-3 w-8">
+                  <th className="py-3.5 px-3.5 w-9">
                     <input
                       type="checkbox"
                       checked={items.length > 0 && items.every((i) => selectedIds.includes(i.id))}
@@ -883,19 +883,19 @@ export default function CrmView({
                       }
                     />
                   </th>
-                  <th className="py-2.5 px-3">ID / Vague</th>
-                  <th className="py-2.5 px-3">Établissement (FR / AR)</th>
-                  <th className="py-2.5 px-3">Gouvernorat</th>
-                  <th className="py-2.5 px-3">Directeur &amp; Plateforme</th>
-                  <th className="py-2.5 px-3">Étape Tunnel</th>
-                  <th className="py-2.5 px-3 text-right">Valeur Estimée</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
+                  <th className="py-3.5 px-3.5">ID / Vague</th>
+                  <th className="py-3.5 px-3.5">Établissement (FR / AR)</th>
+                  <th className="py-3.5 px-3.5">Gouvernorat</th>
+                  <th className="py-3.5 px-3.5">Directeur &amp; Plateforme</th>
+                  <th className="py-3.5 px-3.5">Étape Tunnel</th>
+                  <th className="py-3.5 px-3.5 text-right">Valeur Estimée</th>
+                  <th className="py-3.5 px-3.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-200/80 dark:divide-[#23252F]">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-slate-400">
+                    <td colSpan={8} className="py-10 text-center text-sm font-semibold text-slate-500">
                       Chargement des prospects...
                     </td>
                   </tr>
@@ -904,9 +904,9 @@ export default function CrmView({
                     <tr
                       key={s.id}
                       onClick={() => openDetail(s.id)}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition"
+                      className="hover:bg-[#F5F7FF] dark:hover:bg-white/[0.03] cursor-pointer transition"
                     >
-                      <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3.5 px-3.5" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={selectedIds.includes(s.id)}
@@ -917,43 +917,47 @@ export default function CrmView({
                           }
                         />
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="font-mono text-[11px] text-slate-400">{s.id}</div>
+                      <td className="py-3.5 px-3.5 whitespace-nowrap">
+                        <div className="font-mono text-xs font-bold text-[#4B5563] dark:text-[#9CA3AF]">{s.id}</div>
                         <span
-                          className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
                             s.vague === "V1"
-                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                               : s.vague === "V2"
-                              ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
-                              : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                              ? "bg-blue-500/15 text-blue-700 dark:text-blue-400"
+                              : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
                           }`}
                         >
                           {s.vague}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 max-w-[280px]">
-                        <div className="font-semibold truncate">{s.nom}</div>
+                      <td className="py-3.5 px-3.5 max-w-[300px]">
+                        <div className="font-display font-bold text-[15px] text-[#111827] dark:text-white truncate">
+                          {s.nom}
+                        </div>
                         {s.nomArabe !== "Non communiqué" && (
-                          <div className="text-[11px] text-slate-500 truncate" dir="rtl">
+                          <div className="text-xs font-medium text-[#4B5563] dark:text-[#A1A6B8] truncate mt-0.5" dir="rtl">
                             {s.nomArabe}
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="font-medium">{s.gouvernorat}</div>
-                        <div className="text-[11px] text-slate-500 truncate max-w-[130px]">{s.delegation}</div>
+                      <td className="py-3.5 px-3.5 whitespace-nowrap">
+                        <div className="font-bold text-sm text-[#1F2937] dark:text-white">{s.gouvernorat}</div>
+                        <div className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] truncate max-w-[140px]">
+                          {s.delegation}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-3 max-w-[220px]">
-                        <div className="truncate font-medium">
+                      <td className="py-3.5 px-3.5 max-w-[240px]">
+                        <div className="truncate font-semibold text-sm text-[#1F2937] dark:text-[#E5E7EB]">
                           {s.directeurFondateur !== "Non communiqué" ? s.directeurFondateur : "—"}
                         </div>
                         {s.plateformeEleve === "Oui" && (
-                          <div className="text-[11px] text-sky-600 dark:text-sky-400 truncate">
+                          <div className="text-xs font-semibold text-sky-700 dark:text-sky-400 truncate mt-0.5">
                             💻 {s.plateformeDetail}
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3.5 px-3.5" onClick={(e) => e.stopPropagation()}>
                         <MondayStatusSelect
                           compact
                           value={s.stage}
@@ -962,21 +966,23 @@ export default function CrmView({
                           ariaLabel="Étape tunnel"
                         />
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono whitespace-nowrap">
-                        <div className="font-semibold">{formatTndClient(s.montantEstimeMillimes)}</div>
-                        <div className="text-[10px] text-slate-400">{s.offreCible}</div>
+                      <td className="py-3.5 px-3.5 text-right font-mono whitespace-nowrap">
+                        <div className="font-extrabold text-[15px] text-[#111827] dark:text-white">
+                          {formatTndClient(s.montantEstimeMillimes)}
+                        </div>
+                        <div className="text-xs font-bold text-[#6161FF] dark:text-[#A5A6FF]">{s.offreCible}</div>
                       </td>
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-1" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3.5 px-3.5 text-right whitespace-nowrap space-x-1.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => onBookAppointmentForSchool(s)}
-                          className="px-2 py-1 rounded-lg bg-violet-600/10 hover:bg-violet-600 text-violet-600 hover:text-white text-[11px] font-semibold transition"
+                          className="px-3 py-1.5 rounded-lg bg-violet-600/12 hover:bg-violet-600 text-violet-700 dark:text-violet-300 hover:text-white text-xs font-extrabold transition"
                           title="Booker un RDV sur l'Agenda & Carte"
                         >
                           📅 RDV
                         </button>
                         <button
                           onClick={() => onCreateInvoiceForSchool(s)}
-                          className="px-2 py-1 rounded-lg bg-blue-600/10 hover:bg-blue-600 text-blue-600 hover:text-white text-[11px] font-semibold transition"
+                          className="px-3 py-1.5 rounded-lg bg-[#6161FF]/12 hover:bg-[#6161FF] text-[#4B4BE8] dark:text-[#A5A6FF] hover:text-white text-xs font-extrabold transition"
                         >
                           + Devis
                         </button>
@@ -1139,28 +1145,73 @@ export default function CrmView({
 
       {/* SLIDE-OVER EDITABLE SCHOOL DRAWER */}
       {selected && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full overflow-y-auto custom-scroll p-4 sm:p-6 space-y-5 shadow-2xl border-l border-slate-200 dark:border-slate-800">
-            <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 flex items-start justify-between gap-3 py-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{selected.id}</span>
-                  <span className="font-bold text-blue-600">{selected.segmentCible}</span>
-                  <span className="text-slate-400">· {selected.gouvernorat}</span>
-                </div>
-                <h2 className="text-lg font-bold mt-1">{selected.nom}</h2>
-                {selected.nomArabe !== "Non communiqué" && (
-                  <div className="text-xs text-slate-500" dir="rtl">
-                    {selected.nomArabe}
+        <div
+          onClick={() => setSelected(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl bg-white dark:bg-[#111217] h-full overflow-y-auto custom-scroll p-5 sm:p-6 space-y-6 shadow-2xl border-l border-[#E6E9EF] dark:border-[#23252F]"
+          >
+            {/* Hero Sticky Header */}
+            <div className="sticky top-0 z-10 bg-white dark:bg-[#111217] -mx-5 sm:-mx-6 px-5 sm:px-6 pt-1 pb-4 border-b border-[#E6E9EF] dark:border-[#23252F] space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-mono font-extrabold px-2.5 py-0.5 rounded-md bg-[#ECEFF8] dark:bg-[#1E202B] text-[#111827] dark:text-white">
+                      {selected.id}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#6161FF]/15 text-[#4B4BE8] dark:text-[#A5A6FF] font-extrabold">
+                      {selected.segmentCible}
+                    </span>
+                    <span className="font-bold text-[#4B5563] dark:text-[#A1A6B8]">
+                      · {selected.gouvernorat}
+                    </span>
                   </div>
-                )}
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold mt-1.5 text-[#111827] dark:text-white leading-tight">
+                    {selected.nom}
+                  </h2>
+                  {selected.nomArabe !== "Non communiqué" && (
+                    <div className="text-sm font-medium text-[#4B5563] dark:text-[#A1A6B8] mt-0.5" dir="rtl">
+                      {selected.nomArabe}
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={() => setSelected(null)}
+                  className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#1A1C24] hover:bg-[#ECEFF8] dark:hover:bg-white/10 text-[#111827] dark:text-white shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                onClick={() => setSelected(null)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
+
+              {/* Bold Quick Metric Highlights */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="px-3 py-2 rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#23252F]">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#676879] dark:text-[#9CA3AF]">
+                    Valeur annuelle
+                  </div>
+                  <div className="font-mono font-extrabold text-sm sm:text-base text-[#008A50] dark:text-[#00E085] mt-0.5">
+                    {formatTndClient(selected.montantEstimeMillimes)}
+                  </div>
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#23252F]">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#676879] dark:text-[#9CA3AF]">
+                    Effectif estimé
+                  </div>
+                  <div className="font-mono font-extrabold text-sm sm:text-base text-[#111827] dark:text-white mt-0.5">
+                    {selected.nbElevesNum || 250} élèves
+                  </div>
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#23252F]">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#676879] dark:text-[#9CA3AF]">
+                    Vague &amp; Offre
+                  </div>
+                  <div className="font-extrabold text-sm sm:text-base text-[#6161FF] dark:text-[#A5A6FF] mt-0.5 truncate">
+                    {selected.vague} · {selected.offreCible}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Quick Action Bar */}
@@ -1168,9 +1219,9 @@ export default function CrmView({
               <button
                 onClick={saveSelected}
                 disabled={saving}
-                className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-xl bg-[#6161FF] hover:bg-[#4B4BE8] text-white text-sm font-extrabold inline-flex items-center gap-1.5 shadow-sm"
               >
-                <Save className="w-3.5 h-3.5" /> {saving ? "Enregistrement..." : "Enregistrer"}
+                <Save className="w-4 h-4" /> {saving ? "Enregistrement..." : "Enregistrer"}
               </button>
               {(() => {
                 const wa = buildWhatsAppUrl(selected);
@@ -1179,9 +1230,9 @@ export default function CrmView({
                     href={wa}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:opacity-90 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:opacity-90 text-white text-sm font-extrabold inline-flex items-center gap-1.5"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                    <MessageCircle className="w-4 h-4" /> WhatsApp
                   </a>
                 ) : null;
               })()}
@@ -1190,9 +1241,9 @@ export default function CrmView({
                 return ml ? (
                   <a
                     href={ml}
-                    className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] hover:bg-[#F6F7FB] dark:hover:bg-white/5 text-sm font-bold text-[#111827] dark:text-white inline-flex items-center gap-1.5"
                   >
-                    <Mail className="w-3.5 h-3.5" /> Email pitch
+                    <Mail className="w-4 h-4" /> Email pitch
                   </a>
                 ) : null;
               })()}
@@ -1202,7 +1253,7 @@ export default function CrmView({
                   setSelected(null);
                   onBookAppointmentForSchool(sc);
                 }}
-                className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-extrabold inline-flex items-center gap-1.5"
               >
                 📅 RDV
               </button>
@@ -1212,143 +1263,182 @@ export default function CrmView({
                   setSelected(null);
                   onCreateInvoiceForSchool(sc);
                 }}
-                className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold inline-flex items-center gap-1.5"
               >
-                <FileText className="w-3.5 h-3.5" /> Devis TND
+                <FileText className="w-4 h-4" /> Devis TND
               </button>
             </div>
 
-            {/* CRM Funnel & Pricing Fields */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
-              <div>
-                <label className="text-slate-500 block mb-1">Étape du tunnel</label>
-                <select
-                  value={selected.stage}
-                  onChange={(e) => setSelected({ ...selected, stage: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
-                >
-                  {FUNNEL_STAGES.map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-slate-500 block mb-1">Vague commerciale</label>
-                <select
-                  value={selected.vague}
-                  onChange={(e) => setSelected({ ...selected, vague: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="V1">Vague 1 · Prioritaires</option>
-                  <option value="V2">Vague 2 · Expansion 0 DT</option>
-                  <option value="V3">Vague 3 · Hors CNP</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-slate-500 block mb-1">Offre ciblée</label>
-                <select
-                  value={selected.offreCible}
-                  onChange={(e) => setSelected({ ...selected, offreCible: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                >
-                  <option value="PILOTE">Formule 1 · Pack Pilote (2 500–4 000 DT)</option>
-                  <option value="B2B">Formule 2 · Licence École B2B (40–60 DT/él.)</option>
-                  <option value="B2B2C_0DT">Formule 3 · École à 0 DT (B2B2C)</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-slate-500 block mb-1">Valeur annuelle estimée (TND)</label>
-                <input
-                  type="number"
-                  step="100"
-                  value={Math.round(selected.montantEstimeMillimes / 1000)}
-                  onChange={(e) =>
-                    setSelected({ ...selected, montantEstimeMillimes: Number(e.target.value) * 1000 })
-                  }
-                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-slate-500 block mb-1">Prochain rappel commercial</label>
-                <input
-                  type="date"
-                  value={selected.prochainRappel ? new Date(selected.prochainRappel).toISOString().slice(0, 10) : ""}
-                  onChange={(e) => setSelected({ ...selected, prochainRappel: e.target.value || null })}
-                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                />
-              </div>
-              <div>
-                <label className="text-slate-500 block mb-1">Commercial assigné</label>
-                <input
-                  placeholder="ex: Hatem / Commercial V1"
-                  value={selected.assignedTo || ""}
-                  onChange={(e) => setSelected({ ...selected, assignedTo: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                />
+            {/* Section 1: CRM Funnel & Pricing Fields */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#23252F] border-l-4 border-l-[#6161FF] space-y-4">
+              <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111827] dark:text-white flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#6161FF]" />
+                1. Pilotage Commercial &amp; Qualification
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Étape du tunnel
+                  </label>
+                  <select
+                    value={selected.stage}
+                    onChange={(e) => setSelected({ ...selected, stage: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-bold text-[#111827] dark:text-white"
+                  >
+                    {FUNNEL_STAGES.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Vague commerciale
+                  </label>
+                  <select
+                    value={selected.vague}
+                    onChange={(e) => setSelected({ ...selected, vague: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
+                  >
+                    <option value="V1">Vague 1 · Prioritaires</option>
+                    <option value="V2">Vague 2 · Expansion 0 DT</option>
+                    <option value="V3">Vague 3 · Hors CNP</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Offre ciblée
+                  </label>
+                  <select
+                    value={selected.offreCible}
+                    onChange={(e) => setSelected({ ...selected, offreCible: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
+                  >
+                    <option value="PILOTE">Formule 1 · Pack Pilote (2 500–4 000 DT)</option>
+                    <option value="B2B">Formule 2 · Licence École B2B (40–60 DT/él.)</option>
+                    <option value="B2B2C_0DT">Formule 3 · École à 0 DT (B2B2C)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Valeur annuelle estimée (TND)
+                  </label>
+                  <input
+                    type="number"
+                    step="100"
+                    value={Math.round(selected.montantEstimeMillimes / 1000)}
+                    onChange={(e) =>
+                      setSelected({ ...selected, montantEstimeMillimes: Number(e.target.value) * 1000 })
+                    }
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-mono font-extrabold text-[#111827] dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Prochain rappel commercial
+                  </label>
+                  <input
+                    type="date"
+                    value={selected.prochainRappel ? new Date(selected.prochainRappel).toISOString().slice(0, 10) : ""}
+                    onChange={(e) => setSelected({ ...selected, prochainRappel: e.target.value || null })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Commercial assigné
+                  </label>
+                  <input
+                    placeholder="ex: Hatem / Commercial V1"
+                    value={selected.assignedTo || ""}
+                    onChange={(e) => setSelected({ ...selected, assignedTo: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Editable School Info */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label className="text-slate-500 block mb-1">Directeur / Fondateur</label>
-                <input
-                  value={selected.directeurFondateur}
-                  onChange={(e) => setSelected({ ...selected, directeurFondateur: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent"
-                />
-              </div>
-              <div>
-                <label className="text-slate-500 block mb-1">Matricule Fiscal Client (Tunisie)</label>
-                <input
-                  placeholder="ex: 1234567/A/M/000"
-                  value={selected.matriculeFiscalClient}
-                  onChange={(e) => setSelected({ ...selected, matriculeFiscalClient: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-slate-500 mb-1 flex items-center gap-1"><Phone className="w-3 h-3" /> Téléphone</label>
-                <input
-                  value={selected.telephone}
-                  onChange={(e) => setSelected({ ...selected, telephone: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-slate-500 mb-1 flex items-center gap-1"><Mail className="w-3 h-3" /> Email</label>
-                <input
-                  value={selected.email}
-                  onChange={(e) => setSelected({ ...selected, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="text-slate-500 mb-1 flex items-center gap-1"><Globe className="w-3 h-3" /> Site web &amp; Plateforme détectée</label>
-                <div className="text-xs p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                  <div>Site : {selected.siteWeb}</div>
-                  <div className="text-sky-600 dark:text-sky-400 mt-0.5">
-                    Plateforme : {selected.plateformeEleve === "Oui" ? selected.plateformeDetail : "Aucune plateforme identifiée"}
+            {/* Section 2: Editable School Info */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#15161D] border border-[#E6E9EF] dark:border-[#23252F] space-y-4">
+              <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111827] dark:text-white flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#00C875]" />
+                2. Coordonnées &amp; Identité Établissement
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Directeur / Fondateur
+                  </label>
+                  <input
+                    value={selected.directeurFondateur}
+                    onChange={(e) => setSelected({ ...selected, directeurFondateur: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-[#FAFBFE] dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Matricule Fiscal Client (Tunisie)
+                  </label>
+                  <input
+                    placeholder="ex: 1234567/A/M/000"
+                    value={selected.matriculeFiscalClient}
+                    onChange={(e) => setSelected({ ...selected, matriculeFiscalClient: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-[#FAFBFE] dark:bg-[#111217] text-sm font-mono font-semibold text-[#111827] dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] mb-1.5 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#6161FF]" /> Téléphone
+                  </label>
+                  <input
+                    value={selected.telephone}
+                    onChange={(e) => setSelected({ ...selected, telephone: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-[#FAFBFE] dark:bg-[#111217] text-sm font-mono font-semibold text-[#111827] dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] mb-1.5 flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-[#6161FF]" /> Email
+                  </label>
+                  <input
+                    value={selected.email}
+                    onChange={(e) => setSelected({ ...selected, email: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-[#FAFBFE] dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] mb-1.5 flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-[#0086C0]" /> Site web &amp; Plateforme détectée
+                  </label>
+                  <div className="text-sm p-3.5 rounded-xl bg-[#F6F7FB] dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] space-y-1">
+                    <div className="text-[#1F2937] dark:text-[#E5E7EB]">
+                      <strong className="font-bold">Site :</strong> {selected.siteWeb}
+                    </div>
+                    <div className="text-sky-700 dark:text-sky-400 font-semibold">
+                      <strong>Plateforme :</strong>{" "}
+                      {selected.plateformeEleve === "Oui" ? selected.plateformeDetail : "Aucune plateforme identifiée"}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="sm:col-span-2">
-                <label className="text-slate-500 block mb-1">Notes &amp; Observations</label>
-                <textarea
-                  rows={2}
-                  value={selected.commentaires}
-                  onChange={(e) => setSelected({ ...selected, commentaires: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent"
-                />
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
+                    Notes &amp; Observations
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={selected.commentaires}
+                    onChange={(e) => setSelected({ ...selected, commentaires: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-[#FAFBFE] dark:bg-[#111217] text-sm font-medium text-[#111827] dark:text-white leading-relaxed"
+                  />
+                </div>
               </div>
             </div>
 
             {/* Multi-Contacts Section */}
-            <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
-              <h3 className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-blue-500" /> Contacts &amp; Décideurs ({selected.contacts?.length || 0})
+            <div className="space-y-3 pt-4 border-t border-[#E6E9EF] dark:border-[#23252F] text-sm">
+              <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111827] dark:text-white flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#6161FF]" /> 3. Contacts &amp; Décideurs ({selected.contacts?.length || 0})
               </h3>
               {selected.contacts && selected.contacts.length > 0 && (
                 <div className="space-y-1.5">
@@ -1387,10 +1477,10 @@ export default function CrmView({
             </div>
 
             {/* Post-Signature 48h Onboarding Checklist */}
-            <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+            <div className="space-y-3 pt-4 border-t border-[#E6E9EF] dark:border-[#23252F] text-sm">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                  <Rocket className="w-3.5 h-3.5" /> Onboarding Déploiement 48h
+                <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                  <Rocket className="w-4 h-4" /> 4. Onboarding Déploiement 48h
                 </h3>
                 {(!selected.onboardingSteps || selected.onboardingSteps.length === 0) && (
                   <button
@@ -1459,9 +1549,9 @@ export default function CrmView({
             )}
 
             {/* School Attachments & Documents */}
-            <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
-              <h3 className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Paperclip className="w-3.5 h-3.5 text-indigo-500" /> Pièces jointes &amp; Contrats ({selected.documents?.length || 0})
+            <div className="space-y-3 pt-4 border-t border-[#E6E9EF] dark:border-[#23252F] text-sm">
+              <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111827] dark:text-white flex items-center gap-2">
+                <Paperclip className="w-4 h-4 text-[#6161FF]" /> 5. Pièces jointes &amp; Contrats ({selected.documents?.length || 0})
               </h3>
               {selected.documents && selected.documents.length > 0 && (
                 <div className="space-y-1.5">
@@ -1540,9 +1630,9 @@ export default function CrmView({
             </div>
 
             {/* Log Activity & Reminders */}
-            <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Journal d&apos;Activités &amp; Relances ({selected.activities.length})
+            <div className="space-y-3 pt-4 border-t border-[#E6E9EF] dark:border-[#23252F] text-sm">
+              <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111827] dark:text-white">
+                6. Journal d&apos;Activités &amp; Relances ({selected.activities.length})
               </h3>
               <form onSubmit={addActivity} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
                 <div className="grid grid-cols-3 gap-2">

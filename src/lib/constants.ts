@@ -66,6 +66,39 @@ export const WORK_PRIORITIES = [
   { id: "BASSE", label: "Basse", hex: "#797E93", badgeCls: "bg-[#797E93] text-white" },
 ] as const;
 
+export const OKR_CATEGORIES = [
+  { id: "CA_REVENUE", label: "Chiffre d'Affaires", hex: "#00C875" },
+  { id: "CRM_VENTES", label: "Acquisition Écoles", hex: "#6161FF" },
+  { id: "CONTENU_CNP", label: "Studio Cours CNP", hex: "#A25DDC" },
+  { id: "PRODUIT_TECH", label: "Produit & Tech", hex: "#0086C0" },
+  { id: "FINANCE", label: "Trésorerie & Marges", hex: "#FDAB3D" },
+] as const;
+
+export const OKR_PERIOD_TYPES = [
+  { id: "MENSUEL", label: "Mensuel" },
+  { id: "TRIMESTRIEL", label: "Trimestriel" },
+  { id: "ANNUEL", label: "Annuel" },
+] as const;
+
+export const OKR_STATUSES = [
+  { id: "EN_BONNE_VOIE", label: "En bonne voie", hex: "#00C875" },
+  { id: "A_RISQUE", label: "À risque", hex: "#FDAB3D" },
+  { id: "EN_RETARD", label: "En retard", hex: "#E2445C" },
+  { id: "ATTEINT", label: "Atteint ✓", hex: "#6161FF" },
+] as const;
+
+export const OKR_AUTO_METRICS = [
+  { id: "MANUAL", label: "Saisie manuelle (Check-in)", defaultUnit: "UNITES" },
+  { id: "CA_FACTURE_TND", label: "⚡ Sync : CA Facturé TTC (TND)", defaultUnit: "TND" },
+  { id: "CA_ENCAISSE_TND", label: "⚡ Sync : CA Encaissé réel (TND)", defaultUnit: "TND" },
+  { id: "PIPELINE_B2B_TND", label: "⚡ Sync : Pipeline CRM pondéré (TND)", defaultUnit: "TND" },
+  { id: "ECOLES_SIGNEES", label: "⚡ Sync : Écoles signées (CRM)", defaultUnit: "ECOLES" },
+  { id: "DEMOS_PLANIFIEES", label: "⚡ Sync : Démos planifiées / réalisées", defaultUnit: "DEMOS" },
+  { id: "DEVIS_ACTIFS", label: "⚡ Sync : Devis & Pilotes envoyés", defaultUnit: "UNITES" },
+  { id: "MODULES_CNP_PUBLIES", label: "⚡ Sync : Modules CNP publiés", defaultUnit: "MODULES" },
+  { id: "TACHES_ROADMAP_FAITES", label: "⚡ Sync : Tâches Roadmap terminées", defaultUnit: "TACHES" },
+] as const;
+
 export function getAvatarColor(name: string): string {
   const palette = ["#6161FF", "#00C875", "#A25DDC", "#FDAB3D", "#E2445C", "#0086C0", "#FF642E"];
   let h = 0;

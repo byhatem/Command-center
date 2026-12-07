@@ -776,17 +776,17 @@ export default function CmsFormationsView() {
 
                         {/* Desktop monday.com Table + Expandable Subitems (md+) */}
                         <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs">
-                            <thead className="border-b border-[#E6E9EF] dark:border-[#30355B]">
+                          <table className="w-full text-left text-sm">
+                            <thead className="border-b border-[#E6E9EF] dark:border-[#23252F]">
                               <tr>
-                                <th className="py-2.5 px-3 min-w-[260px]">Cours / Manuel CNP</th>
-                                <th className="py-2.5 px-2.5">Rédacteur</th>
-                                <th className="py-2.5 px-2.5">Statut</th>
-                                <th className="py-2.5 px-2.5">Priorité</th>
-                                <th className="py-2.5 px-2.5">Timeline</th>
-                                <th className="py-2.5 px-2.5">Dépendance</th>
-                                <th className="py-2.5 px-2.5 w-32">Avancement</th>
-                                <th className="py-2.5 px-3 text-right">Mini-Projet</th>
+                                <th className="py-3 px-3.5 min-w-[270px]">Cours / Manuel CNP</th>
+                                <th className="py-3 px-3">Rédacteur</th>
+                                <th className="py-3 px-3">Statut</th>
+                                <th className="py-3 px-3">Priorité</th>
+                                <th className="py-3 px-3">Timeline</th>
+                                <th className="py-3 px-3">Dépendance</th>
+                                <th className="py-3 px-3 w-36">Avancement</th>
+                                <th className="py-3 px-3.5 text-right">Mini-Projet</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#E6E9EF] dark:divide-[#30355B]">
@@ -1451,33 +1451,37 @@ export default function CmsFormationsView() {
             className="w-full max-w-3xl bg-white dark:bg-[#111217] h-full overflow-y-auto custom-scroll p-4 sm:p-6 space-y-5 text-xs shadow-2xl border-l border-[#E6E9EF] dark:border-[#23252F]"
           >
             {/* Sticky Header */}
-            <div className="sticky top-0 z-10 bg-white dark:bg-[#111217] py-2 pb-3 border-b border-[#E6E9EF] dark:border-[#23252F] flex items-start justify-between gap-3">
+            <div className="sticky top-0 z-10 bg-white dark:bg-[#111217] py-2 pb-4 border-b border-[#E6E9EF] dark:border-[#23252F] flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="px-2 py-0.5 rounded-md bg-[#ECEEFF] dark:bg-[#6161FF]/20 text-[#6161FF] font-bold">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#ECEEFF] dark:bg-[#6161FF]/20 text-[#4B4BE8] dark:text-[#A5A6FF] font-extrabold">
                     Mini-Projet CNP
                   </span>
-                  <span className="font-semibold text-[#676879]">
+                  <span className="font-bold text-[#4B5563] dark:text-[#A1A6B8]">
                     {projectMod.cycle} · {projectMod.niveau} · {projectMod.section}
                   </span>
                 </div>
-                <h2 className="text-base sm:text-lg font-extrabold mt-1 text-[#323338] dark:text-white">
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold mt-1.5 text-[#111827] dark:text-white leading-tight">
                   {projectMod.matiere} — {projectMod.titre}
                 </h2>
               </div>
               <button
                 onClick={() => setProjectMod(null)}
-                className="min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-xl hover:bg-[#F6F7FB] dark:hover:bg-white/10"
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-[#F6F7FB] dark:bg-[#1A1C24] hover:bg-[#ECEFF8] dark:hover:bg-white/10"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Project Properties Panel (monday.com Item View) */}
-            <div className="p-4 rounded-2xl bg-[#F6F7FB] dark:bg-[#181B34] border border-[#E6E9EF] dark:border-[#30355B] space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#23252F] border-l-4 border-l-[#6161FF] space-y-4">
+              <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111827] dark:text-white flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#6161FF]" />
+                1. Propriétés, Dates &amp; Dépendances
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] block mb-1">Statut Mini-Projet</label>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">Statut Mini-Projet</label>
                   <MondayStatusSelect
                     value={projectMod.statut}
                     options={FORMATION_STATUSES}
@@ -1485,7 +1489,7 @@ export default function CmsFormationsView() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] block mb-1">Priorité</label>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">Priorité</label>
                   <MondayStatusSelect
                     value={projectMod.priorite || "NORMALE"}
                     options={WORK_PRIORITIES}
@@ -1493,7 +1497,7 @@ export default function CmsFormationsView() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] block mb-1">
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">
                     Avancement ({projectMod.progressionPct}%)
                   </label>
                   <input
@@ -1508,58 +1512,58 @@ export default function CmsFormationsView() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] block mb-1">Rédacteur principal</label>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">Rédacteur principal</label>
                   <input
                     defaultValue={projectMod.redacteur || ""}
                     onBlur={(e) => updateFormation(projectMod.id, { redacteur: e.target.value })}
                     placeholder="Ex: Prof. Sami / Équipe Pédago"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E9EF] dark:border-[#30355B] bg-white dark:bg-[#212542]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] block mb-1">Relecteur / QA Professeur</label>
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] block mb-1.5">Relecteur / QA Professeur</label>
                   <input
                     defaultValue={projectMod.relecteur || ""}
                     onBlur={(e) => updateFormation(projectMod.id, { relecteur: e.target.value })}
                     placeholder="Ex: Inspecteur / Prof. Meriem"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E9EF] dark:border-[#30355B] bg-white dark:bg-[#212542]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] flex items-center gap-1 mb-1">
-                    <Calendar className="w-3 h-3" /> Date de début (Roadmap)
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] flex items-center gap-1.5 mb-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#6161FF]" /> Date de début (Roadmap)
                   </label>
                   <input
                     type="date"
                     defaultValue={toDateInput(projectMod.dateDebut)}
                     onBlur={(e) => updateFormation(projectMod.id, { dateDebut: e.target.value || null })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E9EF] dark:border-[#30355B] bg-white dark:bg-[#212542]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] flex items-center gap-1 mb-1">
-                    <Calendar className="w-3 h-3" /> Date cible publication
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] flex items-center gap-1.5 mb-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#6161FF]" /> Date cible publication
                   </label>
                   <input
                     type="date"
                     defaultValue={toDateInput(projectMod.dateCible)}
                     onBlur={(e) => updateFormation(projectMod.id, { dateCible: e.target.value || null })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E9EF] dark:border-[#30355B] bg-white dark:bg-[#212542]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-[11px] font-bold text-[#676879] flex items-center gap-1 mb-1">
-                    <GitBranch className="w-3 h-3 text-[#6161FF]" /> Dépend du manuel CNP (Prérequis)
+                  <label className="text-xs font-extrabold text-[#1F2937] dark:text-[#E5E7EB] flex items-center gap-1.5 mb-1.5">
+                    <GitBranch className="w-3.5 h-3.5 text-[#6161FF]" /> Dépend du manuel CNP (Prérequis)
                   </label>
                   <select
                     value={projectMod.dependDeId || ""}
                     onChange={(e) => updateFormation(projectMod.id, { dependDeId: e.target.value || null })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E9EF] dark:border-[#30355B] bg-white dark:bg-[#212542]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
                   >
                     <option value="">Aucune dépendance</option>
                     {formations
@@ -1572,14 +1576,14 @@ export default function CmsFormationsView() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#E2445C] flex items-center gap-1 mb-1">
-                    <AlertTriangle className="w-3 h-3" /> Blocage éventuel (laisser vide si OK)
+                  <label className="text-xs font-extrabold text-[#C92A42] dark:text-[#FF6B81] flex items-center gap-1.5 mb-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5" /> Blocage éventuel (laisser vide si OK)
                   </label>
                   <input
                     defaultValue={projectMod.bloqueRaison || ""}
                     onBlur={(e) => updateFormation(projectMod.id, { bloqueRaison: e.target.value })}
                     placeholder="Ex: En attente figures SVG / validation prof"
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E9EF] dark:border-[#30355B] bg-white dark:bg-[#212542]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D0D4E4] dark:border-[#2B2E3B] bg-white dark:bg-[#111217] text-sm font-semibold text-[#111827] dark:text-white"
                   />
                 </div>
               </div>

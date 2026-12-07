@@ -152,8 +152,8 @@ export function MondayStatusSelect({
         style={{ backgroundColor: current?.hex || "#797E93" }}
         className={`monday-status-pill text-white font-bold rounded-lg inline-flex items-center justify-between gap-1.5 shadow-sm max-w-full ${
           compact
-            ? "px-2.5 py-1.5 text-[11px] min-w-[116px]"
-            : "px-3 py-2 text-xs min-h-[36px] min-w-[132px]"
+            ? "px-3 py-1.5 text-xs min-w-[126px]"
+            : "px-3.5 py-2 text-xs sm:text-sm min-h-[38px] min-w-[140px]"
         }`}
       >
         <span className="truncate">{current?.label || value}</span>

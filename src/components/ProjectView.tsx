@@ -618,17 +618,17 @@ export default function ProjectView() {
 
                         {/* Desktop Table (md+) */}
                         <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs">
-                            <thead className="border-b border-[#E6E9EF] dark:border-[#30355B]">
+                          <table className="w-full text-left text-sm">
+                            <thead className="border-b border-[#E6E9EF] dark:border-[#23252F]">
                               <tr>
-                                <th className="py-2.5 px-3 min-w-[260px]">Élément / Tâche</th>
-                                <th className="py-2.5 px-2.5">Responsable</th>
-                                <th className="py-2.5 px-2.5">Statut</th>
-                                <th className="py-2.5 px-2.5">Priorité</th>
-                                <th className="py-2.5 px-2.5">Timeline</th>
-                                <th className="py-2.5 px-2.5">Dépendances</th>
-                                <th className="py-2.5 px-2.5 w-28">Avancement</th>
-                                <th className="py-2.5 px-3 text-right">Actions</th>
+                                <th className="py-3 px-3.5 min-w-[270px]">Élément / Tâche</th>
+                                <th className="py-3 px-3">Responsable</th>
+                                <th className="py-3 px-3">Statut</th>
+                                <th className="py-3 px-3">Priorité</th>
+                                <th className="py-3 px-3">Timeline</th>
+                                <th className="py-3 px-3">Dépendances</th>
+                                <th className="py-3 px-3 w-32">Avancement</th>
+                                <th className="py-3 px-3.5 text-right">Actions</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#E6E9EF] dark:divide-[#30355B]">
@@ -1075,21 +1075,26 @@ export default function ProjectView() {
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={saveTask}
-            className="animate-modal-pop bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-4 sm:p-6 space-y-3.5 text-xs shadow-2xl"
+            className="animate-modal-pop bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] rounded-t-3xl sm:rounded-2xl w-full max-w-xl max-h-[92dvh] overflow-y-auto custom-scroll p-5 sm:p-6 space-y-4 text-sm shadow-2xl"
           >
             <div className="sm:hidden flex justify-center -mt-1 pb-1">
               <div className="w-10 h-1 rounded-full bg-[#C3C6D4] dark:bg-[#2F3241]" />
             </div>
-            <div className="flex items-center justify-between pb-2 border-b border-[#E6E9EF] dark:border-[#23252F]">
-              <h2 className="font-display text-base font-bold text-[#323338] dark:text-white">
-                {editingId ? "Modifier la Tâche & Dépendances" : "Nouvelle Tâche Roadmap"}
-              </h2>
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E9EF] dark:border-[#23252F]">
+              <div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#6161FF]">
+                  Roadmap &amp; Dépendances
+                </div>
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827] dark:text-white">
+                  {editingId ? "Modifier la Tâche & Dépendances" : "Nouvelle Tâche Roadmap"}
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg hover:bg-[#F6F7FB] dark:hover:bg-white/10"
+                className="p-2 rounded-xl bg-[#F6F7FB] dark:bg-[#1A1C24] hover:bg-[#ECEFF8] dark:hover:bg-white/10"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 

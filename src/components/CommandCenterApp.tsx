@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   LayoutGrid,
+  Target,
   GraduationCap,
   CalendarRange,
   Receipt,
@@ -30,6 +31,7 @@ import AgendaView from "./AgendaView";
 import BillingView from "./BillingView";
 import CmsFormationsView from "./CmsFormationsView";
 import ProjectView from "./ProjectView";
+import OkrsView from "./OkrsView";
 import SecurityModal from "./SecurityModal";
 
 interface UserInfo {
@@ -40,7 +42,7 @@ interface UserInfo {
   totpEnabled: boolean;
 }
 
-type TabId = "cockpit" | "crm" | "agenda" | "billing" | "cms" | "project";
+type TabId = "cockpit" | "okrs" | "crm" | "agenda" | "billing" | "cms" | "project";
 
 export default function CommandCenterApp({ initialUser }: { initialUser: UserInfo }) {
   const router = useRouter();
@@ -156,7 +158,10 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
   }> = [
     {
       label: "Espace de travail",
-      items: [{ id: "cockpit", label: "Dashboard", accent: "#6161FF", Icon: LayoutGrid }],
+      items: [
+        { id: "cockpit", label: "Dashboard", accent: "#6161FF", Icon: LayoutGrid },
+        { id: "okrs", label: "Objectifs & OKRs", badge: "LIVE", accent: "#FF642E", Icon: Target },
+      ],
     },
     {
       label: "CRM & Croissance B2B",
@@ -184,6 +189,12 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
       title: "Dashboard Direction",
       sub: "Graphiques live, pipeline B2B, trésorerie TND, santé production CNP et roadmap produit.",
       accent: "#6161FF",
+    },
+    okrs: {
+      crumb: "Stratégie & Pilotage Direction",
+      title: "Objectifs Business & OKRs",
+      sub: "Fixez vos cibles CA mensuel/trimestriel et signatures écoles — suivi automatique en direct sur vos données CRM & Finance.",
+      accent: "#FF642E",
     },
     crm: {
       crumb: "CRM & Croissance B2B",
@@ -425,8 +436,8 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
 
   const mobileBottomTabs: Array<{ id: TabId; label: string; accent: string; Icon: typeof LayoutGrid }> = [
     { id: "cockpit", label: "Board", accent: "#6161FF", Icon: LayoutGrid },
+    { id: "okrs", label: "OKRs", accent: "#FF642E", Icon: Target },
     { id: "crm", label: "CRM", accent: "#00C875", Icon: GraduationCap },
-    { id: "agenda", label: "Agenda", accent: "#A25DDC", Icon: CalendarRange },
     { id: "billing", label: "Finance", accent: "#FDAB3D", Icon: Receipt },
     { id: "cms", label: "CNP", accent: "#0086C0", Icon: BookMarked },
     { id: "project", label: "Projet", accent: "#E2445C", Icon: FolderKanban },
@@ -610,6 +621,7 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
         )}
 
         {activeTab === "cockpit" && <CockpitView onNavigate={setActiveTab} />}
+        {activeTab === "okrs" && <OkrsView onJumpTab={(t) => setActiveTab(t)} />}
         {activeTab === "crm" && (
           <CrmView
             initialSelectedId={crmSelectedId}
@@ -700,6 +712,13 @@ export default function CommandCenterApp({ initialUser }: { initialUser: UserInf
             </div>
             <div className="p-4 grid grid-cols-1 gap-2 text-xs">
               {[
+                {
+                  tab: "okrs" as TabId,
+                  title: "Fixer un Objectif Business / OKR",
+                  desc: "Cible CA mensuel ou trimestriel & écoles à signer (Sync Live)",
+                  accent: "#FF642E",
+                  Icon: Target,
+                },
                 {
                   tab: "crm" as TabId,
                   title: "Prospecter / Ajouter une école",

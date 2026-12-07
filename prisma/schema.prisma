@@ -439,3 +439,42 @@ model CatalogPackage {
 
   @@index([categorie, actif])
 }
+
+model BusinessObjective {
+  id          String      @id @default(cuid())
+  titre       String
+  description String      @default("")
+  categorie   String      @default("CA_REVENUE") // CA_REVENUE | CRM_VENTES | CONTENU_CNP | PRODUIT_TECH | FINANCE
+  periodeType String      @default("TRIMESTRIEL") // MENSUEL | TRIMESTRIEL | ANNUEL
+  periode     String      @default("Q2 2026")
+  responsable String      @default("Hatem")
+  statut      String      @default("EN_BONNE_VOIE") // EN_BONNE_VOIE | A_RISQUE | EN_RETARD | ATTEINT
+  dateDebut   DateTime?
+  dateFin     DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  keyResults  KeyResult[]
+
+  @@index([periodeType, statut])
+  @@index([categorie])
+}
+
+model KeyResult {
+  id             String            @id @default(cuid())
+  objectiveId    String
+  objective      BusinessObjective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+  titre          String
+  unite          String            @default("TND") // TND | ECOLES | DEMOS | MODULES | TACHES | % | UNITES
+  valeurDepart   Float             @default(0)
+  valeurActuelle Float             @default(0)
+  cible          Float             @default(100)
+  autoMetric     String            @default("MANUAL") // MANUAL | CA_FACTURE_TND | CA_ENCAISSE_TND | PIPELINE_B2B_TND | ECOLES_SIGNEES | DEMOS_PLANIFIEES | DEVIS_ACTIFS | MODULES_CNP_PUBLIES | TACHES_ROADMAP_FAITES
+  syncMode       String            @default("CUMUL") // CUMUL | PERIODE
+  responsable    String            @default("")
+  notes          String            @default("")
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([objectiveId])
+  @@index([autoMetric])
+}

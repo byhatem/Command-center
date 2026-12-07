@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   TrendingUp,
+  Target,
   GraduationCap,
   Receipt,
   BookMarked,
@@ -73,18 +74,33 @@ type KpiPopupId = "crm" | "billing" | "cms" | "project" | null;
 export default function CockpitView({
   onNavigate,
 }: {
-  onNavigate: (tab: "cockpit" | "crm" | "agenda" | "billing" | "cms" | "project") => void;
+  onNavigate: (tab: "cockpit" | "okrs" | "crm" | "agenda" | "billing" | "cms" | "project") => void;
 }) {
   const [data, setData] = useState<OverviewData | null>(null);
+  const [okrs, setOkrs] = useState<
+    Array<{
+      id: string;
+      titre: string;
+      periode: string;
+      categorie: string;
+      progressPct: number;
+      timeElapsedPct: number;
+      pacingHealth: string;
+      keyResults: Array<{ id: string; titre: string; computedValue: number; cible: number; unite: string; progressPct: number }>;
+    }>
+  >([]);
   const [loading, setLoading] = useState(true);
   const [gaugeMode, setGaugeMode] = useState<"mvp" | "roadmap">("mvp");
   const [activePopup, setActivePopup] = useState<KpiPopupId>(null);
 
   useEffect(() => {
-    fetch("/api/overview")
-      .then((r) => r.json())
-      .then((d) => {
-        setData(d);
+    Promise.all([
+      fetch("/api/overview").then((r) => r.json()),
+      fetch("/api/okrs").then((r) => (r.ok ? r.json() : { items: [] })),
+    ])
+      .then(([ov, okrRes]) => {
+        setData(ov);
+        setOkrs(okrRes?.items || []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -476,6 +492,77 @@ export default function CockpitView({
           </button>
         </div>
       </div>
+
+      {/* OKRs & Business Objectives Live Pulse Strip */}
+      {okrs.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#F6F7FB] dark:bg-[#14151B] border border-[#E2E6F0] dark:border-[#23252F] space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display font-extrabold text-sm sm:text-base flex items-center gap-2 text-[#111827] dark:text-white">
+                <Target className="w-4 h-4 text-[#FF642E]" /> Pilotage Objectifs Business &amp; OKRs (Sync Live)
+              </h3>
+              <p className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
+                Suivi temps réel de vos cibles CA TND, signatures écoles et production CNP
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigate("okrs")}
+              className="px-3.5 py-2 rounded-xl bg-[#FF642E]/12 hover:bg-[#FF642E] text-[#D94A17] dark:text-[#FF8457] hover:text-white text-xs font-extrabold transition inline-flex items-center gap-1.5"
+            >
+              Piloter tous les OKRs <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {okrs.slice(0, 3).map((o) => {
+              const barHex =
+                o.pacingHealth === "ATTEINT" || o.pacingHealth === "EN_AVANCE"
+                  ? "#00C875"
+                  : o.pacingHealth === "DANS_LE_RYTHME"
+                  ? "#6161FF"
+                  : o.pacingHealth === "A_RISQUE"
+                  ? "#FDAB3D"
+                  : "#E2445C";
+              return (
+                <div
+                  key={o.id}
+                  onClick={() => onNavigate("okrs")}
+                  className="p-4 rounded-xl bg-white dark:bg-[#0D0E12] border border-[#E2E6F0] dark:border-[#23252F] hover:border-[#FF642E] cursor-pointer transition space-y-2.5 shadow-sm"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-[#ECEFF8] dark:bg-[#1E202B] text-[11px] font-extrabold text-[#323338] dark:text-[#E5E7EB]">
+                      {o.periode}
+                    </span>
+                    <span style={{ color: barHex }} className="font-mono font-extrabold text-base">
+                      {o.progressPct}%
+                    </span>
+                  </div>
+                  <div className="font-display font-bold text-sm text-[#111827] dark:text-white line-clamp-2 leading-snug">
+                    {o.titre}
+                  </div>
+                  <div className="relative h-2 rounded-full bg-[#ECEFF8] dark:bg-[#1E202B]">
+                    <div
+                      style={{ width: `${o.progressPct}%`, backgroundColor: barHex }}
+                      className="h-full rounded-full"
+                    />
+                  </div>
+                  <div className="space-y-1 pt-0.5">
+                    {o.keyResults.slice(0, 2).map((kr) => (
+                      <div key={kr.id} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="text-[#4B5563] dark:text-[#9CA3AF] truncate">{kr.titre}</span>
+                        <span className="font-mono font-bold text-[#111827] dark:text-white shrink-0">
+                          {Math.round(kr.computedValue).toLocaleString("fr-FR")}/{Math.round(kr.cible).toLocaleString("fr-FR")}{" "}
+                          {kr.unite === "TND" ? "DT" : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Middle: Waves + Conversion Funnel Battery */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
