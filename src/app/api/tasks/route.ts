@@ -14,7 +14,11 @@ const createTaskSchema = z.object({
   progressionPct: z.number().int().min(0).max(100).default(0),
   debloqueVague: z.string().default("V1"),
   assignee: z.string().default(""),
+  dateDebut: z.string().nullable().optional(),
   echeance: z.string().nullable().optional(),
+  dependsOnIds: z.string().default(""),
+  formationId: z.string().nullable().optional(),
+  bloqueRaison: z.string().default(""),
   schoolId: z.string().nullable().optional(),
 });
 
@@ -60,7 +64,11 @@ export async function POST(req: Request) {
         progressionPct: d.progressionPct,
         debloqueVague: d.debloqueVague,
         assignee: d.assignee,
+        dateDebut: d.dateDebut ? new Date(d.dateDebut) : null,
         echeance: d.echeance ? new Date(d.echeance) : null,
+        dependsOnIds: d.dependsOnIds || "",
+        formationId: d.formationId || null,
+        bloqueRaison: d.bloqueRaison || "",
         schoolId: d.schoolId || null,
       },
       include: { school: { select: { id: true, nom: true, gouvernorat: true } } },
@@ -98,10 +106,14 @@ export async function PATCH(req: Request) {
       "epic",
       "assignee",
       "debloqueVague",
+      "dependsOnIds",
+      "bloqueRaison",
     ]) {
       if (body[k] !== undefined) data[k] = body[k];
     }
+    if (body.dateDebut !== undefined) data.dateDebut = body.dateDebut ? new Date(body.dateDebut) : null;
     if (body.echeance !== undefined) data.echeance = body.echeance ? new Date(body.echeance) : null;
+    if (body.formationId !== undefined) data.formationId = body.formationId || null;
     if (body.schoolId !== undefined) data.schoolId = body.schoolId || null;
     if (data.statut === "FAIT" && data.progressionPct === undefined) data.progressionPct = 100;
 

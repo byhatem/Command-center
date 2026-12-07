@@ -11,6 +11,9 @@ const chapterSchema = z.object({
   nbExercices: z.number().int().min(0).default(10),
   auteur: z.string().default(""),
   statut: z.enum(["A_REDIGER", "EN_COURS", "INTERACTIF", "VALIDE"]).default("A_REDIGER"),
+  priorite: z.enum(["CRITIQUE", "HAUTE", "NORMALE", "BASSE"]).default("NORMALE"),
+  dateCible: z.string().nullable().optional(),
+  dependDeId: z.string().nullable().optional(),
   notes: z.string().default(""),
 });
 
@@ -70,7 +73,14 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = chapterSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Chapitre invalide" }, { status: 400 });
-    const created = await prisma.formationChapter.create({ data: parsed.data });
+    const { dateCible, dependDeId, ...rest } = parsed.data;
+    const created = await prisma.formationChapter.create({
+      data: {
+        ...rest,
+        dateCible: dateCible ? new Date(dateCible) : null,
+        dependDeId: dependDeId || null,
+      },
+    });
     const parent = await syncParentFormation(parsed.data.formationId);
     await logAudit({
       userId: user.id,
@@ -99,6 +109,9 @@ export async function PATCH(req: Request) {
         nbExercices: body.nbExercices !== undefined ? Number(body.nbExercices) : undefined,
         auteur: body.auteur,
         statut: body.statut,
+        priorite: body.priorite,
+        dateCible: body.dateCible !== undefined ? (body.dateCible ? new Date(body.dateCible) : null) : undefined,
+        dependDeId: body.dependDeId !== undefined ? (body.dependDeId || null) : undefined,
         notes: body.notes,
       },
     });

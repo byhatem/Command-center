@@ -364,6 +364,12 @@ model FormationModule {
   coursCrees        Int      @default(0)
   exercicesCrees    Int      @default(0)
   redacteur         String   @default("")
+  relecteur         String   @default("")
+  priorite          String   @default("NORMALE") // CRITIQUE | HAUTE | NORMALE | BASSE
+  dateDebut         DateTime?
+  dateCible         DateTime?
+  dependDeId        String?
+  bloqueRaison      String   @default("")
   notes             String   @default("")
   updatedAt         DateTime @updatedAt
   chapters          FormationChapter[]
@@ -382,6 +388,9 @@ model FormationChapter {
   nbExercices Int             @default(10)
   auteur      String          @default("")
   statut      String          @default("A_REDIGER") // A_REDIGER | EN_COURS | INTERACTIF | VALIDE
+  priorite    String          @default("NORMALE") // CRITIQUE | HAUTE | NORMALE | BASSE
+  dateCible   DateTime?
+  dependDeId  String?
   notes       String          @default("")
   updatedAt   DateTime        @updatedAt
 
@@ -398,9 +407,13 @@ model ProjectTask {
   priorite       String    @default("P1") // P0 | P1 | P2
   statut         String    @default("A_FAIRE") // BACKLOG | A_FAIRE | EN_COURS | EN_TEST | FAIT
   progressionPct Int       @default(0)
+  dateDebut      DateTime?
   echeance       DateTime?
   debloqueVague  String    @default("")
   assignee       String    @default("")
+  dependsOnIds   String    @default("")
+  formationId    String?
+  bloqueRaison   String    @default("")
   schoolId       String?
   school         School?   @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   createdAt      DateTime  @default(now())

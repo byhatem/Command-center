@@ -25,6 +25,7 @@ import {
   Clock,
 } from "lucide-react";
 import { FUNNEL_STAGES, GOVERNORATES, formatTndClient } from "@/lib/constants";
+import { MondayStatusSelect, StatusBatteryBar } from "./WorkOsUi";
 
 export interface SchoolItem {
   id: string;
@@ -618,6 +619,18 @@ export default function CrmView({
           </div>
         </div>
 
+        <div className="space-y-1">
+          <StatusBatteryBar
+            height="h-2"
+            segments={FUNNEL_STAGES.map((st) => ({
+              id: st.id,
+              label: st.label,
+              hex: st.hex,
+              count: items.filter((i) => i.stage === st.id).length,
+            }))}
+          />
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <div className="md:col-span-5 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -812,17 +825,14 @@ export default function CrmView({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <select
-                        value={s.stage}
-                        onChange={(e) => moveStage(s.id, e.target.value)}
-                        className="flex-1 min-w-[140px] min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-semibold"
-                      >
-                        {FUNNEL_STAGES.map((st) => (
-                          <option key={st.id} value={st.id}>
-                            {st.label}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex-1 min-w-[140px]">
+                        <MondayStatusSelect
+                          value={s.stage}
+                          options={FUNNEL_STAGES}
+                          onChange={(val) => moveStage(s.id, val)}
+                          ariaLabel="Étape tunnel"
+                        />
+                      </div>
                       {hasPhone && (
                         <a
                           href={`tel:${s.telephone.replace(/\s+/g, "")}`}
@@ -944,17 +954,13 @@ export default function CrmView({
                         )}
                       </td>
                       <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
-                        <select
+                        <MondayStatusSelect
+                          compact
                           value={s.stage}
-                          onChange={(e) => moveStage(s.id, e.target.value)}
-                          className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-semibold"
-                        >
-                          {FUNNEL_STAGES.map((st) => (
-                            <option key={st.id} value={st.id}>
-                              {st.label}
-                            </option>
-                          ))}
-                        </select>
+                          options={FUNNEL_STAGES}
+                          onChange={(val) => moveStage(s.id, val)}
+                          ariaLabel="Étape tunnel"
+                        />
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono whitespace-nowrap">
                         <div className="font-semibold">{formatTndClient(s.montantEstimeMillimes)}</div>
@@ -998,22 +1004,22 @@ export default function CrmView({
                   const id = e.dataTransfer.getData("schoolId");
                   if (id) moveStage(id, st.id);
                 }}
-                className="w-[84vw] sm:w-72 shrink-0 snap-center rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 flex flex-col max-h-[680px]"
+                className="w-[84vw] sm:w-72 shrink-0 snap-center rounded-2xl bg-[#ECEFF8]/75 dark:bg-[#1C203D] border border-[#E6E9EF] dark:border-[#30355B] overflow-hidden flex flex-col max-h-[680px]"
               >
-                <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${st.color}`} />
-                    <span className="text-xs font-bold">{st.label}</span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-[11px] font-mono font-bold">
+                <div
+                  style={{ backgroundColor: st.hex }}
+                  className="px-3.5 py-2.5 text-white flex items-center justify-between"
+                >
+                  <span className="text-xs font-extrabold">{st.label}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-black/20 text-[11px] font-mono font-bold">
                     {colItems.length}
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-slate-500 mb-2">
+                <div className="px-3 py-1.5 text-[11px] font-mono text-[#676879] dark:text-[#9699A6] border-b border-[#E6E9EF] dark:border-[#30355B] bg-white/60 dark:bg-[#212542]/60">
                   Total : {formatTndClient(colTotal)}
                 </div>
 
-                <div className="space-y-2 overflow-y-auto custom-scroll flex-1 pr-0.5">
+                <div className="p-2.5 space-y-2 overflow-y-auto custom-scroll flex-1">
                   {colItems.slice(0, 50).map((s) => (
                     <div
                       key={s.id}
@@ -1036,18 +1042,13 @@ export default function CrmView({
                         {s.plateformeEleve === "Oui" && <span className="text-sky-500 font-semibold">💻 Équipée</span>}
                       </div>
                       <div className="pt-1" onClick={(e) => e.stopPropagation()}>
-                        <select
-                          aria-label="Déplacer vers étape"
+                        <MondayStatusSelect
+                          compact
                           value={s.stage}
-                          onChange={(e) => moveStage(s.id, e.target.value)}
-                          className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-[11px] font-semibold"
-                        >
-                          {FUNNEL_STAGES.map((opt) => (
-                            <option key={opt.id} value={opt.id}>
-                              → {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                          options={FUNNEL_STAGES}
+                          onChange={(val) => moveStage(s.id, val)}
+                          ariaLabel="Déplacer vers étape"
+                        />
                       </div>
                     </div>
                   ))}

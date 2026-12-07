@@ -10,7 +10,7 @@
   }
 
   body {
-    @apply bg-[#F7F6F3] text-[#141519] dark:bg-[#0B0C0F] dark:text-[#ECEEF2] antialiased selection:bg-[#141519] selection:text-white dark:selection:bg-white dark:selection:text-[#0B0C0F];
+    @apply bg-[#F6F7FB] text-[#323338] dark:bg-[#181B34] dark:text-[#EEF0FA] antialiased selection:bg-[#6161FF] selection:text-white;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     letter-spacing: -0.01em;
   }
@@ -25,73 +25,73 @@
   select:focus,
   textarea:focus {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(20, 21, 25, 0.14);
+    box-shadow: 0 0 0 2px rgba(97, 97, 255, 0.25);
   }
 
   .dark input:focus,
   .dark select:focus,
   .dark textarea:focus {
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+    box-shadow: 0 0 0 2px rgba(121, 121, 255, 0.35);
   }
 }
 
-/* Global design elevation: refine legacy generic card & button tones into an organic, editorial CMS look */
+/* monday.com Work OS global token elevation */
 .edugo-shell .bg-white.border-slate-200 {
-  border-color: #e5e2da;
-  box-shadow: 0 1px 2px rgba(20, 21, 25, 0.035);
+  border-color: #e6e9ef;
+  box-shadow: 0 2px 8px -2px rgba(50, 51, 56, 0.05);
 }
 
 .edugo-shell .bg-blue-600 {
-  background-color: #141519;
+  background-color: #6161ff;
   color: #ffffff;
 }
 
 .edugo-shell .hover\:bg-blue-500:hover {
-  background-color: #272930;
+  background-color: #4b4be8;
 }
 
 .dark .edugo-shell .bg-blue-600 {
-  background-color: #f7f6f3;
-  color: #141519;
+  background-color: #6161ff;
+  color: #ffffff;
 }
 
 .dark .edugo-shell .hover\:bg-blue-500:hover {
-  background-color: #ffffff;
+  background-color: #7474ff;
 }
 
 .edugo-shell table thead {
-  background-color: #fafaf8;
+  background-color: #f6f7fb;
   text-transform: uppercase;
   font-size: 10px;
-  letter-spacing: 0.06em;
-  color: #7a7d87;
+  letter-spacing: 0.05em;
+  color: #676879;
 }
 
 .dark .edugo-shell table thead {
-  background-color: #0e1015;
-  color: #8a8e99;
+  background-color: #1c203d;
+  color: #9699a6;
 }
 
 .dark .edugo-shell .dark\:bg-slate-900 {
-  background-color: #14161d;
+  background-color: #212542;
 }
 
 .dark .edugo-shell .dark\:border-slate-800 {
-  border-color: #21242e;
+  border-color: #30355b;
 }
 
 .dark .edugo-shell .dark\:bg-slate-950 {
-  background-color: #0e1015;
+  background-color: #181b34;
 }
 
 /* Subtle architectural dot grid for Login canvas */
 .edugo-dot-grid {
-  background-image: radial-gradient(rgba(20, 21, 25, 0.09) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(97, 97, 255, 0.12) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
 .dark .edugo-dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -119,5 +119,5 @@
   background: transparent;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  @apply bg-[#D6D3CB] dark:bg-[#2A2E39] rounded-full;
+  @apply bg-[#C3C6D4] dark:bg-[#383E68] rounded-full;
 }
