@@ -129,12 +129,28 @@ export default function GoogleMapTunisia({
         attribution: "&copy; Google Maps",
       }).addTo(map);
 
+      let fallbackApplied = false;
+      tile.on("tileerror", () => {
+        if (fallbackApplied || !mapRef.current) return;
+        fallbackApplied = true;
+        if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
+        tileLayerRef.current = L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+          {
+            subdomains: ["a", "b", "c", "d"],
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap &copy; CARTO",
+          }
+        ).addTo(mapRef.current);
+      });
+
       const group = L.layerGroup().addTo(map);
 
       mapRef.current = map;
       tileLayerRef.current = tile;
       markersGroupRef.current = group;
       setMapReady(true);
+      setTimeout(() => map.invalidateSize(), 120);
     }
 
     initMap();
@@ -184,6 +200,12 @@ export default function GoogleMapTunisia({
           dashArray: "8, 8",
         }
       ).addTo(group);
+      if (!activeFocusedId) {
+        const bounds = L.latLngBounds(validPins.map((p) => [p.lat, p.lng]));
+        mapRef.current.fitBounds(bounds, { padding: [44, 44], maxZoom: 13 });
+      }
+    } else if (numberedRoute && validPins.length === 1 && !activeFocusedId) {
+      mapRef.current.setView([validPins[0].lat, validPins[0].lng], 13);
     }
 
     validPins.forEach((pin, idx) => {
