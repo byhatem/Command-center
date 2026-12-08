@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { formatTndClient } from "@/lib/constants";
 import type { SchoolItem } from "./CrmView";
+import GoogleMapTunisia, { type GoogleMapPin } from "./GoogleMapTunisia";
 
 interface AppointmentRecord {
   id: string;
@@ -183,17 +184,6 @@ function getBattlecardAngle(platDetail: string, vague: string): string {
   return "Double douleur parents (800–2 500 DT sur TakiAcademy) : équipez l'école avec un suivi interactif 8× moins cher.";
 }
 
-const MAP_LON_MIN = 7.35;
-const MAP_LON_MAX = 11.75;
-const MAP_LAT_MIN = 30.05;
-const MAP_LAT_MAX = 37.55;
-function project(lon: number, lat: number): [number, number] {
-  return [
-    30 + ((lon - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN)) * 440,
-    20 + ((MAP_LAT_MAX - lat) / (MAP_LAT_MAX - MAP_LAT_MIN)) * 620,
-  ];
-}
-
 export default function AgendaView({
   prefillSchool,
   onClearPrefill,
@@ -207,6 +197,7 @@ export default function AgendaView({
 }) {
   const [items, setItems] = useState<AppointmentRecord[]>([]);
   const [viewMode, setViewMode] = useState<"day" | "week" | "month" | "map">("week");
+  const [mapFocusId, setMapFocusId] = useState<string | null>(null);
   const [cursorDate, setCursorDate] = useState<Date>(() => new Date());
   const [selected, setSelected] = useState<AppointmentRecord | null>(null);
   const [savingDetail, setSavingDetail] = useState(false);
@@ -981,81 +972,100 @@ export default function AgendaView({
         </div>
       )}
 
-      {/* ==================== 3. GEOLOCATED MAP OF PLACED APPOINTMENTS ==================== */}
+      {/* ==================== 3. GEOLOCATED GOOGLE MAPS OF PLACED APPOINTMENTS ==================== */}
       {viewMode === "map" && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <div className="xl:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-bold text-sm">Carte des RDV Placés (Itinéraire Chronologique)</h3>
-              <span className="text-xs font-mono text-blue-600 font-bold">{activeItems.length} RDV</span>
+          <div className="xl:col-span-7 p-4 rounded-2xl bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] shadow-card space-y-3">
+            <div className="w-full flex items-center justify-between pb-2.5 border-b border-[#E6E9EF] dark:border-[#23252F]">
+              <h3 className="font-display font-extrabold text-sm sm:text-base text-[#111827] dark:text-white">
+                Carte Google Maps des RDV (Itinéraire Chronologique)
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#6161FF]/15 text-xs font-mono text-[#6161FF] font-extrabold">
+                {activeItems.length} RDV
+              </span>
             </div>
-            <svg viewBox="0 0 500 660" className="w-full max-w-[420px] h-[300px] sm:h-[440px] lg:h-[500px] bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
-              <path
-                d="M159,66 L195,55 L245,42 L285,35 L302,48 L308,74 L335,76 L365,55 L384,65 L370,96 L342,112 L338,140 L356,162 L378,186 L376,216 L360,256 L336,288 L306,310 L300,340 L330,360 L374,368 L398,396 L416,422 L398,465 L365,505 L330,545 L292,598 L266,625 L244,580 L236,520 L216,470 L176,432 L120,390 L76,348 L92,310 L132,276 L142,232 L138,176 L142,126 Z"
-                className="fill-slate-200/80 dark:fill-slate-800/80 stroke-slate-400 dark:stroke-slate-600"
-                strokeWidth="1.5"
-              />
-              {activeItems.length >= 2 && (
-                <polyline
-                  fill="none"
-                  stroke="#2563eb"
-                  strokeWidth="1.8"
-                  strokeDasharray="5,5"
-                  opacity="0.55"
-                  points={activeItems
-                    .map((a) => project(a.school.longitude, a.school.latitude).join(","))
-                    .join(" ")}
-                />
-              )}
-              {activeItems.map((appt, idx) => {
-                const [cx, cy] = project(appt.school.longitude, appt.school.latitude);
-                const col = appt.statut === "REALISE" ? "#10b981" : TYPE_META[appt.type]?.hex || "#2563eb";
-                return (
-                  <g key={appt.id} className="cursor-pointer" onClick={() => setSelected(appt)}>
-                    <circle cx={cx} cy={cy} r="10.5" fill={col} stroke="#ffffff" strokeWidth="2" />
-                    <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff">
-                      {idx + 1}
-                    </text>
-                  </g>
-                );
+            <GoogleMapTunisia
+              numberedRoute
+              heightClass="h-[420px] sm:h-[500px]"
+              pins={activeItems.map((appt, idx): GoogleMapPin => {
+                const s = new Date(appt.dateDebut);
+                return {
+                  id: appt.id,
+                  lat: appt.school.latitude,
+                  lng: appt.school.longitude,
+                  orderNumber: idx + 1,
+                  title: appt.school.nom,
+                  subtitle: `${s.toLocaleDateString("fr-FR", {
+                    weekday: "short",
+                    day: "2-digit",
+                    month: "short",
+                  })} · ${fmtHM(s)} (${appt.dureeMin} min) · ${appt.school.gouvernorat}`,
+                  badge: `#${idx + 1} · ${TYPE_META[appt.type]?.label || appt.type}`,
+                  color: appt.statut === "REALISE" ? "#00C875" : TYPE_META[appt.type]?.hex || "#6161FF",
+                  addressQuery: `${appt.school.nom}, ${appt.school.gouvernorat}, Tunisie`,
+                };
               })}
-            </svg>
+              focusedId={mapFocusId}
+              onSelectPin={(pin) => setMapFocusId(pin.id)}
+              onClearFocus={() => setMapFocusId(null)}
+              onOpenDetail={(id) => {
+                const found = activeItems.find((a) => a.id === id);
+                if (found) setSelected(found);
+              }}
+            />
           </div>
 
-          <div className="xl:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 max-h-[580px] overflow-y-auto custom-scroll">
-            <h3 className="font-bold text-sm pb-2 border-b border-slate-100 dark:border-slate-800">
-              Liste de vos RDV placés (cliquez pour ouvrir le Briefing complet)
+          <div className="xl:col-span-5 p-4 rounded-2xl bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] shadow-card space-y-2.5 max-h-[620px] overflow-y-auto custom-scroll">
+            <h3 className="font-display font-extrabold text-sm sm:text-base pb-2.5 border-b border-[#E6E9EF] dark:border-[#23252F] text-[#111827] dark:text-white">
+              Liste de vos RDV placés ({activeItems.length})
             </h3>
             {activeItems.map((appt, idx) => {
               const s = new Date(appt.dateDebut);
               const e = new Date(s.getTime() + appt.dureeMin * 60_000);
+              const isFocused = mapFocusId === appt.id;
               return (
                 <div
                   key={appt.id}
-                  onClick={() => setSelected(appt)}
-                  className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 cursor-pointer flex items-start justify-between gap-3 text-xs"
+                  onClick={() => setMapFocusId(appt.id)}
+                  className={`p-3.5 rounded-xl border cursor-pointer flex items-start justify-between gap-3 transition ${
+                    isFocused
+                      ? "border-[#6161FF] bg-[#ECEEFF]/60 dark:bg-[#6161FF]/15"
+                      : "border-[#E6E9EF] dark:border-[#23252F] hover:border-[#6161FF]"
+                  }`}
                 >
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold inline-flex items-center justify-center shrink-0">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="w-7 h-7 rounded-full bg-[#6161FF] text-white font-extrabold text-xs inline-flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
-                    <div>
-                      <div className="font-bold text-sm">{appt.school.nom}</div>
-                      <div className="text-slate-500 mt-0.5 font-mono">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-[#111827] dark:text-white truncate">{appt.school.nom}</div>
+                      <div className="text-xs text-[#4B5563] dark:text-[#A1A6B8] mt-0.5 font-mono">
                         {s.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "short" })} ·{" "}
-                        <strong>
+                        <strong className="text-[#111827] dark:text-white">
                           {fmtHM(s)} → {fmtHM(e)}
                         </strong>{" "}
                         ({appt.dureeMin} min)
                       </div>
-                      <div className="text-slate-500 mt-0.5">
+                      <div className="text-xs text-[#4B5563] dark:text-[#A1A6B8] mt-0.5 truncate">
                         {appt.school.gouvernorat} · {appt.contactNom || appt.school.directeurFondateur}
                       </div>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-bold text-[10px]">
-                    {appt.statut}
-                  </span>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-[#ECEFF8] dark:bg-[#1E202B] font-extrabold text-[10px]">
+                      {appt.statut}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        setSelected(appt);
+                      }}
+                      className="text-xs font-extrabold text-[#6161FF] hover:underline"
+                    >
+                      Briefing →
+                    </button>
+                  </div>
                 </div>
               );
             })}

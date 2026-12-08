@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   List,
@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { FUNNEL_STAGES, GOVERNORATES, formatTndClient } from "@/lib/constants";
 import { MondayStatusSelect, StatusBatteryBar } from "./WorkOsUi";
+import GoogleMapTunisia, { type GoogleMapPin } from "./GoogleMapTunisia";
 
 export interface SchoolItem {
   id: string;
@@ -115,18 +116,6 @@ interface SchoolDetail extends SchoolItem {
   }>;
 }
 
-const MAP_LON_MIN = 7.35;
-const MAP_LON_MAX = 11.75;
-const MAP_LAT_MIN = 30.05;
-const MAP_LAT_MAX = 37.55;
-
-function project(lon: number, lat: number): [number, number] {
-  return [
-    30 + ((lon - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN)) * 440,
-    20 + ((MAP_LAT_MAX - lat) / (MAP_LAT_MAX - MAP_LAT_MIN)) * 620,
-  ];
-}
-
 export default function CrmView({
   onCreateInvoiceForSchool,
   onBookAppointmentForSchool,
@@ -137,6 +126,7 @@ export default function CrmView({
   initialSelectedId?: string | null;
 }) {
   const [subView, setSubView] = useState<"list" | "kanban" | "map" | "inbox">("list");
+  const [mapFocusId, setMapFocusId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [vague, setVague] = useState("");
   const [gov, setGov] = useState("");
@@ -147,6 +137,32 @@ export default function CrmView({
   const [items, setItems] = useState<SchoolItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  const crmMapPins = useMemo(
+    () =>
+      items.map(
+        (s): GoogleMapPin => ({
+          id: s.id,
+          lat: s.latitude,
+          lng: s.longitude,
+          title: s.nom,
+          subtitle: `${s.gouvernorat} · ${s.delegation} · ${s.cycleSecondaire}`,
+          badge: `${s.id} · ${s.vague} · ${FUNNEL_STAGES.find((st) => st.id === s.stage)?.label || s.stage}`,
+          valueLabel: formatTndClient(s.montantEstimeMillimes),
+          color:
+            s.stage === "SIGNE"
+              ? "#00C875"
+              : s.vague === "V1"
+              ? "#6161FF"
+              : s.vague === "V2"
+              ? "#0EA5E9"
+              : "#FDAB3D",
+          radius: s.stage === "SIGNE" ? 8 : s.vague === "V1" ? 7 : 5.5,
+          addressQuery: `${s.nom}, ${s.delegation}, ${s.gouvernorat}, Tunisie`,
+        })
+      ),
+    [items]
+  );
 
   // Bulk selection & actions
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -1070,74 +1086,95 @@ export default function CrmView({
         </div>
       )}
 
-      {/* 3. TUNISIA INTERACTIVE MAP VIEW */}
+      {/* 3. TUNISIA INTERACTIVE GOOGLE MAPS VIEW */}
       {subView === "map" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
-          <div className="lg:col-span-7 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-3">
-            <svg viewBox="0 0 500 660" className="w-full max-w-[440px] h-[320px] sm:h-[460px] lg:h-[540px]">
-              {/* Simplified Tunisia silhouette */}
-              <path
-                d="M159,66 L195,55 L245,42 L285,35 L302,48 L308,74 L335,76 L365,55 L384,65 L370,96 L342,112 L338,140 L356,162 L378,186 L376,216 L360,256 L336,288 L306,310 L300,340 L330,360 L374,368 L398,396 L416,422 L398,465 L365,505 L330,545 L292,598 L266,625 L244,580 L236,520 L216,470 L176,432 L120,390 L76,348 L92,310 L132,276 L142,232 L138,176 L142,126 Z"
-                className="fill-slate-200/70 dark:fill-slate-800/70 stroke-slate-400 dark:stroke-slate-600"
-                strokeWidth="1.5"
-              />
-              {items.map((s) => {
-                const [cx, cy] = project(s.longitude, s.latitude);
-                const fill =
-                  s.stage === "SIGNE"
-                    ? "#10b981"
-                    : s.vague === "V1"
-                    ? "#2563eb"
-                    : s.vague === "V2"
-                    ? "#0ea5e9"
-                    : "#f59e0b";
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-2xl bg-white dark:bg-[#111217] border border-[#E6E9EF] dark:border-[#23252F] p-4 shadow-card">
+          <div className="lg:col-span-8">
+            <GoogleMapTunisia
+              pins={crmMapPins}
+              focusedId={mapFocusId}
+              onSelectPin={(pin) => setMapFocusId(pin.id)}
+              onClearFocus={() => setMapFocusId(null)}
+              onOpenDetail={(id) => openDetail(id)}
+              legend={[
+                { label: "Vague 1 Prioritaire", color: "#6161FF" },
+                { label: "Vague 2 Expansion", color: "#0EA5E9" },
+                { label: "Vague 3 Hors CNP", color: "#FDAB3D" },
+                { label: "Client Signé ✓", color: "#00C875" },
+              ]}
+              extraActions={(pin) => {
+                const school = items.find((x) => x.id === pin.id);
+                if (!school) return null;
                 return (
-                  <circle
-                    key={s.id}
-                    cx={cx}
-                    cy={cy}
-                    r={s.vague === "V1" ? 4.2 : 3}
-                    fill={fill}
-                    fillOpacity={0.85}
-                    className="cursor-pointer hover:stroke-white hover:stroke-2"
-                    onClick={() => openDetail(s.id)}
-                  >
-                    <title>{`${s.nom} (${s.gouvernorat} · ${s.vague} · ${s.stage})`}</title>
-                  </circle>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onBookAppointmentForSchool(school)}
+                      className="px-2.5 py-1.5 rounded-xl bg-violet-600/15 hover:bg-violet-600 text-violet-700 dark:text-violet-300 hover:text-white text-xs font-extrabold transition"
+                    >
+                      📅 RDV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onCreateInvoiceForSchool(school)}
+                      className="px-2.5 py-1.5 rounded-xl bg-[#6161FF]/15 hover:bg-[#6161FF] text-[#4B4BE8] dark:text-[#A5A6FF] hover:text-white text-xs font-extrabold transition"
+                    >
+                      + Devis
+                    </button>
+                  </>
                 );
-              })}
-            </svg>
-            <div className="flex flex-wrap gap-4 text-xs text-slate-500 mt-2">
-              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Vague 1 Prioritaire</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> Vague 2 Expansion</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Vague 3 Hors CNP</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Client Signé</span>
-            </div>
+              }}
+            />
           </div>
 
-          <div className="lg:col-span-5 flex flex-col max-h-[580px]">
-            <div className="text-xs font-bold pb-2 border-b border-slate-200 dark:border-slate-800 flex justify-between">
-              <span>Établissements affichés ({items.length})</span>
-              <span className="text-slate-400">Cliquez pour éditer</span>
+          <div className="lg:col-span-4 flex flex-col max-h-[660px]">
+            <div className="text-sm font-display font-extrabold pb-2.5 border-b border-[#E6E9EF] dark:border-[#23252F] flex items-center justify-between text-[#111827] dark:text-white">
+              <span>Établissements ({items.length})</span>
+              <span className="text-xs font-semibold text-[#676879] dark:text-[#9CA3AF]">
+                Cliquer pour localiser
+              </span>
             </div>
-            <div className="overflow-y-auto custom-scroll divide-y divide-slate-100 dark:divide-slate-800 flex-1">
-              {items.slice(0, 120).map((s) => (
-                <div
-                  key={s.id}
-                  onClick={() => openDetail(s.id)}
-                  className="py-2.5 px-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold truncate">{s.nom}</div>
-                    <div className="text-[11px] text-slate-500">
-                      {s.gouvernorat} · {s.vague} · {s.cycleSecondaire}
+            <div className="overflow-y-auto custom-scroll divide-y divide-[#E6E9EF] dark:divide-[#23252F] flex-1">
+              {items.slice(0, 150).map((s) => {
+                const isFocused = mapFocusId === s.id;
+                const stageMeta = FUNNEL_STAGES.find((st) => st.id === s.stage);
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => setMapFocusId(s.id)}
+                    className={`py-3 px-2.5 cursor-pointer flex items-center justify-between gap-2 transition rounded-xl ${
+                      isFocused
+                        ? "bg-[#ECEEFF] dark:bg-[#6161FF]/20"
+                        : "hover:bg-[#F6F7FB] dark:hover:bg-white/[0.03]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-[#111827] dark:text-white truncate">{s.nom}</div>
+                      <div className="text-xs font-medium text-[#4B5563] dark:text-[#A1A6B8] truncate mt-0.5">
+                        {s.gouvernorat} · {s.vague} · {s.cycleSecondaire}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        style={{ backgroundColor: stageMeta?.hex || "#797E93" }}
+                        className="text-[10px] font-extrabold text-white px-2 py-0.5 rounded-md"
+                      >
+                        {stageMeta ? stageMeta.label.split(".")[0] : s.stage}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openDetail(s.id);
+                        }}
+                        className="px-2 py-1 rounded-lg bg-[#F6F7FB] dark:bg-[#17181E] border border-[#E6E9EF] dark:border-[#2B2E3B] text-xs font-bold text-[#6161FF] hover:bg-[#6161FF] hover:text-white transition"
+                      >
+                        Fiche
+                      </button>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 shrink-0">
-                    {s.stage}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
